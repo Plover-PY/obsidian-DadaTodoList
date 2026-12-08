@@ -867,6 +867,14 @@ export function lunarDayText(date) {
   return l.getDayInChinese();
 }
 
+// 农历月+日文案（顶栏等宽处用）：中文「腊月 初八」/ 闰月「闰九月 初一」。
+// 紧凑格子仍用 lunarDayText，避免月份挤占空间。
+export function lunarMonthDayText(date) {
+  if (!date) return '';
+  const l = Lunar.fromDate(date);
+  return t('app.lunarMonthDay', { month: l.getMonthInChinese(), day: l.getDayInChinese() });
+}
+
 // 周几短标签（周一起始；词表来自语言资源 app.weekdaysShort）
 export function weekdayShort(date) {
   if (!date) return '';

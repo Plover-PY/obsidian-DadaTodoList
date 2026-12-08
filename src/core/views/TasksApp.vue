@@ -21,7 +21,7 @@
                   @navigate="onNav" @switch-view="switchView"
                   @toggle-todo-panel="todoPanelOpen = !todoPanelOpen"
                   @toggle-hide-done="toggleHideDone" @set-cl-main-view="setClMainView"
-                  @new-task="openNew()" @back-to-today="scrollAgendaToToday" />
+                  @new-task="openNew()" />
 
     <div class="tk-body">
       <transition name="tk-view" mode="out-in" appear>
@@ -43,18 +43,10 @@
       <!-- ===== 日程视图（独立组件） + 左侧日期导航 ===== -->
       <div v-else-if="view === 'agenda'" key="agenda" class="tk-agenda-layout">
         <aside class="tk-ag-nav">
-          <div class="tk-ag-nav-hd">
-            <span class="tk-ag-nav-m">{{ agendaNavTitle }}</span>
-          </div>
-          <div class="tk-ag-nav-list">
-            <button v-for="it in agendaNavList" :key="it.key" type="button"
-                    class="tk-ag-nav-item" :class="{ active: it.key === agendaActiveKey, today: it.isToday, far: it.far }"
-                    @click="agendaNavSelect(it.key)">
-              <span class="tk-ag-nav-txt"><span class="tk-ag-nav-year">{{ it.year }}</span>{{ it.md }}<span class="tk-ag-nav-wd"> {{ it.weekday }}</span></span>
-              <span v-if="it.count > 0" class="tk-ag-nav-c">{{ it.count }}</span>
-              <i v-else class="la la-angle-right tk-ag-nav-go"></i>
-            </button>
-          </div>
+          <agenda-mini-calendar :value="agendaActiveKey" :today-key="todayKey"
+                                :marked-dates="dueCountMap" :show-lunar="plugin.settings.showLunar !== false"
+                                :week-start="agendaWeekStart"
+                                :week-mode="agendaNarrow" @select="agendaNavSelect" />
         </aside>
         <task-agenda-view :ctx="this" :plugin="plugin" />
       </div>
@@ -97,7 +89,7 @@ import { isExternalChange } from '../api/tasks.js';
 import {
   renderInlineHtml, plainInline,
   dateText, timeText, statusIcon, plainTitle, richSummaryNoTags, doneDay, spanDateText,
-  colorOf, itemColor, lunarDayText, lunarTagText, holidayOf, weekdayLong,
+  colorOf, itemColor, lunarDayText, lunarMonthDayText, lunarTagText, holidayOf, weekdayLong,
   getWeekStart, spansDays, tagColorOf, usedTagColors
 } from '../composables/tasks-logic.js';
 import TaskEditorModal from '../components/TaskEditorModal.vue';
@@ -111,6 +103,7 @@ import { TagColorModal } from '../ui/modals.js';
 import ChecklistView from '../components/tasks/ChecklistView.vue';
 import TaskMonthView from '../components/tasks/TaskMonthView.vue';
 import TaskAgendaView from '../components/tasks/TaskAgendaView.vue';
+import AgendaMiniCalendar from '../components/tasks/AgendaMiniCalendar.vue';
 import TaskListView from '../components/tasks/TaskListView.vue';
 import FourQuadrantView from '../components/tasks/FourQuadrantView.vue';
 import TaskContextMenu from '../components/tasks/TaskContextMenu.vue';
@@ -128,7 +121,7 @@ export default {
   name: 'TasksApp',
   components: {
     TaskRow, ChecklistView, FourQuadrantView,
-    TaskMonthView, TaskAgendaView, TaskListView, TaskTopBar, WeekDayView, TaskContextMenu, ViewPill
+    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, WeekDayView, TaskContextMenu, ViewPill
   },
   setup() {
     // 列表视图状态域（筛选 / 清单 / 分桶 / 顺延）抽离至 useListState；
@@ -182,10 +175,12 @@ export default {
       dailyDisabled: false,
       // 周/月视图：隐藏已办（界面记忆，存 localStorage）
       hideDone: tv.hideDone,
-      // 日程视图：已延期 / 更远 默认折叠
-      agendaCollapsed: { overdue: true, far: true },
-      // 日程视图：左侧日期导航（未来7天 + 更远）选中日期
+      // 日程视图：已延期分组默认折叠
+      agendaCollapsed: { overdue: true },
+      // 日程视图：小日历选中的日期（右侧只显示该日待办）
       agendaActiveKey: ymd(new Date()),
+      // 窄面板（面板宽度 ≤480px）：日程日历切换为「只显示当周 + 左右切周」
+      agendaNarrow: false,
       // 清单（frontmatter tags 命中识别标记的 md 文件）
       checklists: [],
       // 清单主区视图（列表 / 分栏）：与顶栏切换按钮联动，持久化到 localStorage
@@ -280,64 +275,40 @@ export default {
       return d.getTime();
     },
 
-    // 日程视图顶部区间文字（今天 ~ 今天+6）
+    // 日程视图顶栏文案：所选日期，今天加「今日」前缀
     agendaRange() {
-      const day = 86400000;
-      const today0 = this.today0Ms;
-      return ymd(new Date(today0)).slice(5) + ' – ' + ymd(new Date(today0 + 6 * day)).slice(5);
+      const d = new Date(this.agendaActiveKey + 'T00:00:00');
+      if (isNaN(d.getTime())) return '';
+      const base = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + weekdayLong(d);
+      // 顶栏空间较宽：同时显示农历月+日与节日/节气（如「腊月 初八 腊八节」）
+      const lunar = [this.lunarMonthDayText(d), this.lunarTagText(d)].filter(Boolean).join(' '); // 受 showLunar 控制
+      const text = base + (lunar ? ' ' + lunar : '');
+      return this.agendaActiveKey === this.todayKey ? this.$t('app.todayBadge') + ' ' + text : text;
     },
-    // 日程日期导航：按到期日统计每天任务数（受「仅显示待办」影响），供迷你日历打点
+    // 月历周起始：直接取 tasks-logic 的全局设置（main.js 在设置变更时已同步）
+    agendaWeekStart() { return getWeekStart(); },
+    // 日程日期导航：按日期统计每天任务数（受「仅显示待办」影响），供迷你日历打点。
+    // 与 TaskAgendaView 的分组口径一致：按本地零点计算 [开始日, 到期日] 闭区间。
+    // 不能按原始时刻逐 24h 步进——到期时刻晚于开始时刻时会多标一天（点开却没任务）。
     dueCountMap() {
       const m = new Map();
-      const DAY = 86400000;
       const list = this.hideDone ? this.tasks.filter((t) => !t.completed && !t.cancelled) : this.tasks;
       for (const t of list) {
         if (!t.dueAt) continue;
-        // 跨日期任务在跨度内每一天都计数；逆序/单日只计到期日，迷你日历才能正确打点
-        const startMs = spansDays(t) ? Number(t.startAt) : Number(t.dueAt);
-        let cur = new Date(startMs);
+        const isSpan = spansDays(t);
+        const start = new Date(isSpan ? Number(t.startAt) : Number(t.dueAt));
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(Number(t.dueAt));
+        end.setHours(0, 0, 0, 0);
+        const cur = new Date(start.getTime());
         let guard = 0;
-        while (guard++ < 400) {
+        while (cur.getTime() <= end.getTime() && guard++ < 400) {
           const k = ymd(cur);
           m.set(k, (m.get(k) || 0) + 1);
-          if (cur.getTime() >= t.dueAt) break;
-          cur = new Date(cur.getTime() + DAY);
+          cur.setDate(cur.getDate() + 1); // 按本地日历日递增，避免 DST 下固定 24h 步进漂移
         }
       }
       return m;
-    },
-    // 日程视图「更远」分组的截止日（今天+6）ymd
-    agendaHorizonKey() {
-      const day = 86400000;
-      return ymd(new Date(this.today0Ms + 6 * day));
-    },
-    agendaNavTitle() {
-      return this.$t('app.next7');
-    },
-    // 左侧日期导航：未来 7 天（今天~今天+6）逐日 + 一个「更远」聚合项
-    agendaNavList() {
-      const day = 86400000;
-      const today0 = this.today0Ms;
-      const counts = this.dueCountMap;
-      const list = [];
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(today0 + i * day);
-        const key = ymd(d);
-        list.push({
-          key,
-          year: this.$t('app.navYear', { y: d.getFullYear() }),
-          md: this.$t('app.navMonthDay', { m: d.getMonth() + 1, d: d.getDate() }),
-          weekday: i === 0 ? this.$t('app.todayBadge') : weekdayLong(d),
-          count: counts.get(key) || 0,
-          isToday: i === 0,
-          far: false
-        });
-      }
-      // 更远：统计所有超过今天+6 的有到期日任务数
-      let far = 0;
-      for (const [k, c] of counts) if (k > this.agendaHorizonKey) far += c;
-      list.push({ key: 'far', year: '', md: this.$t('app.far'), weekday: '', count: far, isToday: false, far: true });
-      return list;
     },
     monthLabel() {
       const d = this.currentMonth;
@@ -408,10 +379,16 @@ export default {
     this._narrowMQ.addEventListener('change', this._narrowMQHandler);
     this._narrowRO = new ResizeObserver((entries) => {
       const w = entries[0] && entries[0].contentRect && entries[0].contentRect.width;
-      if (w && w <= 480) this.todoPanelOpen = false;
+      const narrow = !!w && w <= 480;
+      // 日程日历据此切换「月历 / 当周」模式（与 CSS 的 @container 480px 阈值一致）
+      this.agendaNarrow = narrow;
+      if (narrow) this.todoPanelOpen = false;
     });
     const tb = this.$el && this.$el.querySelector && this.$el.querySelector('.tk-topbar');
-    if (tb) this._narrowRO.observe(tb);
+    if (tb) {
+      this._narrowRO.observe(tb);
+      this.agendaNarrow = this._narrowMQ.matches || (!!tb.clientWidth && tb.clientWidth <= 480);
+    }
   },
   beforeUnmount() {
     for (const [emitter, evt, fn] of this._extHandlers || []) emitter.off(evt, fn);
@@ -550,33 +527,13 @@ export default {
     },
     // 日程视图：左侧时间点 / 右侧卡片，沿用时间轴配色；文字色走 itemColor（皮卡丘近黑/焦棕深底色卡走亮字、其余亮底深字，紫罗兰走亮色字）
     agendaCard(t) { const c = this.colorOf(t); return { background: c.bg, color: itemColor(t).color, '--ag-bar': c.fg }; },
-    // 日程视图：已延期 / 更远 分组折叠切换
+    // 日程视图：已延期分组折叠切换
     toggleAgendaGroup(kind) { this.agendaCollapsed[kind] = !this.agendaCollapsed[kind]; },
-    // 日程视图：回到今天——将「今日」分组滚动到可视区域顶部
-    scrollAgendaToToday() {
-      this.refreshTodayAnchor();
-      this.agendaActiveKey = this.todayKey;
-      this.scrollAgendaToDate(this.todayKey);
-    },
-    // 左侧日期导航：跳转到某日期在日程中的位置
-    // 今天~今天+6 的天有独立分组(data-key=ymd)；更早归入「已延期」；更晚归入「更远」
-    scrollAgendaToDate(key) {
-      const root = this.$el && this.$el.querySelector && this.$el.querySelector('.tk-agendaview');
-      if (!root) return;
-      let targetKey = key;
-      if (key < this.todayKey) targetKey = 'overdue';
-      else if (key > this.agendaHorizonKey) targetKey = 'far';
-      const sec = root.querySelector('.tk-ag[data-key="' + targetKey + '"]');
-      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      else root.scrollTo({ top: 0, behavior: 'smooth' });
-    },
-    agendaNavSelect(key) {
-      this.agendaActiveKey = key;
-      this.scrollAgendaToDate(key);
-    },
-    // 日程视图每行左侧文案：
-    //   当日分组：只显示时刻（allDay 显示「全天」），日期已由左侧分组表头承担；
-    //   已延期/更远（跨多日期）：保留「月/日」，并用 \n 把日期放第一行、时间放第二行
+    // 小日历选日期：只切换右侧内容，不再滚动定位
+    agendaNavSelect(key) { this.agendaActiveKey = key; },
+    // 日程视图任务卡片右侧的时间文案：
+    //   当日分组：只显示时刻（allDay 显示「全天」）；跨日期全天任务不显示「全天」（区间已有 .tk-ag-range）；
+    //   已延期分组（跨多日期）：保留「月/日」，返回「日期\n时间」，卡片内 nowrap 会折成一行显示
     agendaWhen(task, kind) {
       if (!task.dueAt) return '';
       const d = new Date(task.dueAt);
@@ -585,7 +542,10 @@ export default {
         const e = new Date(task.dueEndAt);
         hm += '-' + pad(e.getHours()) + ':' + pad(e.getMinutes());
       }
-      if (kind === 'day') return task.dueAllDay ? this.$t('app.allDay') : hm;
+      if (kind === 'day') {
+        if (task.dueAllDay && spansDays(task)) return ''; // 跨日期全天任务：区间小字已表达时间范围
+        return task.dueAllDay ? this.$t('app.allDay') : hm;
+      }
       const md = (d.getMonth() + 1) + '/' + d.getDate();
       return task.dueAllDay ? md : md + '\n' + hm;
     },
@@ -596,8 +556,17 @@ export default {
     timeText(t) { return timeText(t); },
     // 卡片视图：完成日期（YYYY-MM-DD）
     doneDay(t) { return doneDay(t); },
-    // 按到期时间升序（无日期排最后）；日程视图 ctx.byDue 使用
+    // 按到期时间升序（无日期排最后）；其他视图 ctx.byDue 使用
     byDue(a, b) {
+      const av = a.dueAt ? a.dueAt : Infinity;
+      const bv = b.dueAt ? b.dueAt : Infinity;
+      return av - bv;
+    },
+    // 日程视图排序：跨日期 / 全天任务排在有时辰任务前面，组内仍按到期时间升序
+    agendaSort(a, b) {
+      const rank = (t) => (spansDays(t) || t.dueAllDay ? 0 : 1);
+      const r = rank(a) - rank(b);
+      if (r) return r;
       const av = a.dueAt ? a.dueAt : Infinity;
       const bv = b.dueAt ? b.dueAt : Infinity;
       return av - bv;
@@ -793,6 +762,7 @@ export default {
     // 农历 / 节假日：纯函数在 tasks-logic（与 WeekDayView 共用），此处仅作 ctx 委托；
     // 受「显示农历与节假日」开关控制（月视图 ctx 路径）
     lunarDayText(date) { return this.plugin.settings.showLunar === false ? '' : lunarDayText(date); },
+    lunarMonthDayText(date) { return this.plugin.settings.showLunar === false ? '' : lunarMonthDayText(date); },
     lunarTagText(date) { return this.plugin.settings.showLunar === false ? '' : lunarTagText(date); },
     holidayOf(day) { return this.plugin.settings.showLunar === false ? null : holidayOf(day); },
     async onSaved() {
@@ -990,45 +960,31 @@ export default {
    注意：必须 align-items: stretch 让右侧 .tk-agendaview 被高度约束、自身内部滚动，
    否则整页滚动会顶掉 sticky（顶部栏与左侧导航无法固定）。 */
 .tk-agenda-layout { display: flex; align-items: stretch; gap: 22px; flex: 1 1 auto; min-height: 0; container-type: inline-size; }
-/* 左侧日期导航：吸顶、列表式。
-   flex: 2 1 0 + max-width:300 + min-width:150 ⇒ 与右侧议程按 2:5 占比共享空间，
-   面板变窄时本列按比例收窄（而非钉死 300），窄到 220px 触发 @container 隐藏年份/星期 */
-.tk-ag-nav { flex: 2 1 0; max-width: 300px; min-width: 150px; container-type: inline-size; position: sticky; top: 8px; align-self: flex-start;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 10px; }
-.tk-ag-nav-hd { margin-bottom: 10px; padding: 0 2px; }
-.tk-ag-nav-m { font-size: 14px; font-weight: 800; color: var(--ink); }
-.tk-ag-nav-list { display: flex; flex-direction: column; gap: 4px; }
-/* 每一项：日期（月日）+ 年月/周几 + 任务数（有任务）/ 箭头（无任务） */
-.tk-ag-nav-item { display: flex; align-items: center; gap: 8px; width: 100%;
-  border: 0; box-shadow: none; background: transparent; border-radius: 9px; cursor: pointer; padding: 13px 12px;
-  color: var(--ink); text-align: left; transition: background .15s ease, color .15s ease; }
-.tk-ag-nav-item:hover { background: var(--hover, rgba(127,127,127,.1)); }
-.tk-ag-nav-txt { flex: 1 1 auto; font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tk-ag-nav-item.today .tk-ag-nav-txt { color: var(--gold); }
-.tk-ag-nav-item.far .tk-ag-nav-txt { font-size: 15px; font-weight: 800; }
-/* 任务数：柔和浅灰底，避免扎眼 */
-.tk-ag-nav-c { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
-  background: var(--background-modifier-hover, rgba(127,127,127,.14)); color: var(--ink-soft);
-  font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
-.tk-ag-nav-go { flex: none; font-size: 12px; color: var(--ink-soft); }
-.tk-ag-nav-item.active { background: var(--gold); }
-.tk-ag-nav-item.active .tk-ag-nav-txt { color: var(--text-on-accent); }
-.tk-ag-nav-item.active .tk-ag-nav-c { background: var(--text-on-accent); color: var(--gold); }
-.tk-ag-nav-item.active .tk-ag-nav-go { color: var(--text-on-accent); }
+/* 左侧小日历：吸顶卡片，宽度随面板收缩 */
+.tk-ag-nav { flex: 0 0 282px; max-width: 300px; min-width: 168px; container-type: inline-size; position: sticky; top: 8px; align-self: flex-start;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
 /* 让议程在布局内自然铺满（取消组件内自身居中），并与左侧导航按 5:2 占比共享空间、
    随面板一起收窄（配合 .tk-agendaview 的 @container 在自身变窄时把日期移到列表上方） */
 .tk-agenda-layout :deep(.tk-agendaview) { margin: 0; max-width: none; flex: 5 1 0; }
-/* 左侧导航自身变窄时：隐藏「年份」与「星期」，只保留「月日」，腾出宽度 */
-@container (max-width: 220px) {
-  .tk-ag-nav-year, .tk-ag-nav-wd { display: none; }
-}
-/* 面板过窄（随面板宽度）：隐藏整列左侧日期导航，让议程占满整宽 */
+/* 面板变窄：改成上下堆叠——上方小日历，下方所选日期的待办列表。
+   日历全宽、去掉最外侧边框与内边距；不吸顶；农历/休班与任务圆点照常显示。 */
 @container (max-width: 480px) {
-  .tk-ag-nav { display: none; }
+  .tk-agenda-layout { flex-direction: column; gap: 10px; }
+  .tk-ag-nav { flex: none; width: 100%; max-width: none; min-width: 0; margin: 0;
+    position: static; align-self: stretch; padding: 0;
+    border: none; border-radius: 0; background: transparent; }
+  .tk-agenda-layout :deep(.tk-agendaview) { flex: 1 1 auto; width: 100%; }
+  .tk-ag-nav :deep(.tk-mc-cell) { min-height: 40px; padding: 4px 2px; }
+  .tk-ag-nav :deep(.tk-mc-head) { margin-bottom: 6px; }
 }
 @media (max-width: 480px) {
-  .tk-agenda-layout { gap: 8px; }
-  .tk-ag-nav { display: none; padding: 10px 6px; }
+  .tk-agenda-layout { flex-direction: column; gap: 10px; }
+  .tk-ag-nav { flex: none; width: 100%; max-width: none; min-width: 0; margin: 0;
+    position: static; align-self: stretch; padding: 0;
+    border: none; border-radius: 0; background: transparent; }
+  .tk-agenda-layout :deep(.tk-agendaview) { flex: 1 1 auto; width: 100%; }
+  .tk-ag-nav :deep(.tk-mc-cell) { min-height: 40px; padding: 4px 2px; }
+  .tk-ag-nav :deep(.tk-mc-head) { margin-bottom: 6px; }
 }
 
 /* ===== 入场动画 / 无障碍 ===== */

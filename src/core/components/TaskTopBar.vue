@@ -24,12 +24,9 @@
         </button>
       </template>
 
-      <!-- 日程视图：区间 + 回到今天 + 仅显示待办 -->
+      <!-- 日程视图：区间 + 仅显示待办 + 新建（「今日」在左侧日历里） -->
       <template v-else-if="view === 'agenda'">
         <span class="tk-range">{{ rangeLabel }}</span>
-        <button class="tk-btn" type="button" @click="$emit('back-to-today')" :title="$t('app.backToToday')">
-          <i class="la la-clock-o"></i><span>{{ $t('app.backToToday') }}</span>
-        </button>
         <button class="tk-btn ico" type="button" :class="{ on: hideDone }"
                 v-tooltip="hideDone ? $t('app.showAll') : $t('app.hideDone')" @click="$emit('toggle-hide-done')">
           <i class="la" :class="hideDone ? 'la-eye-slash' : 'la-eye'"></i>
@@ -88,7 +85,7 @@ export default {
     hideDone: { type: Boolean, default: false },
     clMainView: { type: String, default: 'cols' }
   },
-  emits: ['navigate', 'toggle-todo-panel', 'toggle-hide-done', 'new-task', 'set-cl-main-view', 'back-to-today'],
+  emits: ['navigate', 'toggle-todo-panel', 'toggle-hide-done', 'new-task', 'set-cl-main-view'],
   computed: {
     // 周/日/月共用的导航文案（i18n key）；其余视图返回 null 走各自分支
     nav() {
