@@ -39,7 +39,6 @@
           </div>
         </div>
       </transition>
-      <button v-if="g.kind === 'day'" class="tk-add tk-ag-add" type="button" @click.stop="ctx.openNew(g.key)" v-tooltip="$t('app.addDayTask')"><i class="la la-plus-circle"></i></button>
       <button v-if="g.kind === 'overdue' && !ctx.agendaCollapsed[g.kind]" class="tk-ag-postpone" type="button"
               v-tooltip="$t('app.postponeAllTip')" @click.stop="ctx.openPostpone(g.tasks)">{{ $t('app.postponeAllBtn') }}</button>
     </section>
@@ -197,8 +196,6 @@ export default {
   transition: height .18s ease, padding-top .18s ease, opacity .18s ease;
   overflow: hidden;
 }
-/* 加号按钮定位：每日段右上角（外观与显示逻辑统一走全局 .tk-add / .task-app .tk-ag:hover .tk-ag-add） */
-.tk-ag-add { position: absolute; top: 4px; right: 0; }
 /* 已过期分组：右上角「顺延」按钮（一键把该组已过期任务延期到今天）；样式对齐列表视图 .tk-postpone-link */
 .tk-ag-postpone {
   position: absolute; top: 4px; right: 0;

@@ -1,5 +1,5 @@
 <template>
-  <div class="tk-mini-cal">
+  <div class="tk-mini-cal" @dragleave="onCalDragLeave">
     <div class="tk-mc-head">
       <span class="tk-mc-yr">{{ headLabel }}</span>
       <div class="tk-mc-nav">
@@ -13,8 +13,10 @@
     <div class="tk-mc-week"><span v-for="(w, i) in weekLabels" :key="i">{{ w }}</span></div>
     <div class="tk-mc-grid">
       <div v-for="(c, i) in cells" :key="i" class="tk-mc-cell"
-           :class="{ sel: c && c.iso === value, today: c && c.iso === todayKey, 'has-tasks': c && c.count > 0, 'has-hb': c && !!c.holiday }"
-           @click="c && selectDay(c.iso)">
+           :class="{ empty: !c, sel: c && c.iso === value, today: c && c.iso === todayKey, 'has-tasks': c && c.count > 0, 'has-hb': c && !!c.holiday, 'drop-target': c && dragOverKey === c.iso }"
+           @click="c && selectDay(c.iso)"
+           @dragover.prevent="c && onCellDragOver(c.iso, $event)"
+           @drop.prevent="c && onCellDrop(c.iso, $event)">
         <template v-if="c">
           <span class="tk-mc-num">{{ c.day }}</span>
           <span v-if="c.count > 0" class="tk-mc-dot"></span>
@@ -54,9 +56,10 @@ export default {
     markedDates: { type: Map, default: () => new Map() }, // ymd -> 任务数
     showLunar: { type: Boolean, default: true },   // 农历/节气 + 休/班总开关
     weekStart: { type: Number, default: null },    // 0=周日 … 6=周六；null 时取全局设置
-    weekMode: { type: Boolean, default: false }    // 窄面板：只显示当前周 7 天
+    weekMode: { type: Boolean, default: false },   // 窄面板：只显示当前周 7 天
+    dragOverKey: { type: String, default: '' }     // 拖拽悬停的日期（由父级 ctx 下发）
   },
-  emits: ['select', 'monthchange'],
+  emits: ['select', 'monthchange', 'drag-over', 'drag-leave', 'drop'],
   data() {
     const init = parseYmd(this.value) || new Date();
     const ws0 = this.weekStart == null ? getWeekStart() : this.weekStart;
@@ -142,6 +145,17 @@ export default {
       };
     },
     selectDay(iso) { this.$emit('select', iso); },
+    // 拖拽落日：只负责透传，真正的写回交给父级 onDrop（无日期任务默认落为全天）
+    onCellDragOver(iso, e) {
+      if (e && e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      this.$emit('drag-over', iso);
+    },
+    onCellDrop(iso, e) { this.$emit('drop', iso, e); },
+    onCalDragLeave(e) {
+      if (!e || !e.currentTarget || !e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) {
+        this.$emit('drag-leave');
+      }
+    },
     prev() {
       if (this.weekMode) {
         const d = new Date(this.anchor.getTime());
@@ -193,6 +207,9 @@ export default {
 /* 默认边框透明（保留占位与选中态边框），今天的高亮由 .today 的 inset 描边承担 */
 .tk-mc-cell { position: relative; min-height: 50px; padding: 4px 2px; border: 1px solid transparent; border-radius: 8px; background: var(--panel); cursor: pointer; text-align: center; transition: background .15s ease, border-color .15s ease; }
 .tk-mc-cell:hover { background: var(--background-modifier-hover); }
+/* 空日期占位格：不可点击，不显示 hover 与手型光标 */
+.tk-mc-cell.empty { background: transparent; cursor: default; }
+.tk-mc-cell.empty:hover { background: transparent; }
 .tk-mc-num { font-size: 13px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 /* 右上角有休/班角标时，日期数字略左移，避免与角标重叠 */
 .tk-mc-cell.has-hb .tk-mc-num { padding-right: 10px; }
@@ -203,6 +220,8 @@ export default {
 .tk-mc-hb.is-rest { background: var(--c-done); }
 .tk-mc-hb.is-work { background: var(--c-cancel); }
 .tk-mc-cell.today { box-shadow: 0 0 0 1px var(--gold) inset; }
+/* 拖拽悬停日期：金色描边提示可落点 */
+.tk-mc-cell.drop-target { background: var(--gold-bg); box-shadow: 0 0 0 2px var(--gold) inset; }
 .tk-mc-cell.sel { background: var(--gold); border-color: var(--gold); }
 .tk-mc-cell.sel .tk-mc-num, .tk-mc-cell.sel .tk-mc-lunar { color: var(--text-on-accent); }
 .tk-mc-cell.sel .tk-mc-dot { background: var(--text-on-accent); }

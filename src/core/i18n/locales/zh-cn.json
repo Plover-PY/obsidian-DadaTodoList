@@ -138,6 +138,7 @@
     "postponeFail": "顺延失败：",
     "loadTasksFail": "读取任务失败：",
     "rescheduleFail": "改期失败：",
+    "rescheduleDone": "待办日期修改成功",
     "opFail": "操作失败：",
     "resizeFail": "调整时间失败：",
     "rowJumpTip": "Ctrl/⌘ + 点击：直接跳转到任务所在笔记并高亮",

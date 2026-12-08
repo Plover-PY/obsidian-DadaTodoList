@@ -17,7 +17,7 @@
 
 /* ===== 统一「添加」按钮（日/周/月/日程/清单视图共用同一外观） =====
    透明金色 + 圆形图标，默认隐藏，hover 所属容器时显示；
-   清单分组标题无 hover 容器，常驻可见。各视图仅保留定位类（如 .tk-ag-add 绝对定位）。 */
+   清单分组标题无 hover 容器，常驻可见。 */
 .task-app .tk-add {
   flex: none;
   width: 22px; height: 22px; padding: 0; margin-left: auto;
@@ -35,9 +35,6 @@
 .task-app .tk-tl-dayhead:hover .tk-add,
 .task-app .cel:hover .tk-add,
 .task-app .tk-day:hover .tk-add { opacity: 1; }
-/* 日程视图：每日段右上角绝对定位，hover 整段显示 */
-.task-app .tk-ag-add { position: absolute; top: 4px; right: 0; }
-.task-app .tk-ag:hover .tk-ag-add { opacity: 1; }
 /* 清单分组标题：常驻可见并推到最右 */
 .task-app .tk-add.cl-gadd { margin-left: auto; opacity: 1; }
 

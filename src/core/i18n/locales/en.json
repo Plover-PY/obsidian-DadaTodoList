@@ -138,6 +138,7 @@
     "postponeFail": "Failed to postpone: ",
     "loadTasksFail": "Failed to load tasks: ",
     "rescheduleFail": "Failed to reschedule: ",
+    "rescheduleDone": "Todo date updated",
     "opFail": "Operation failed: ",
     "resizeFail": "Failed to update time: ",
     "rowJumpTip": "Ctrl/⌘ + click: jump to the task in its note and highlight it",

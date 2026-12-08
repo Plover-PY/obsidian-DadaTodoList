@@ -46,7 +46,9 @@
           <agenda-mini-calendar :value="agendaActiveKey" :today-key="todayKey"
                                 :marked-dates="dueCountMap" :show-lunar="plugin.settings.showLunar !== false"
                                 :week-start="agendaWeekStart"
-                                :week-mode="agendaNarrow" @select="agendaNavSelect" />
+                                :week-mode="agendaNarrow" :drag-over-key="dragOverKey"
+                                @select="agendaNavSelect"
+                                @drag-over="onDragOver" @drag-leave="onDragLeave" @drop="onAgendaMiniDrop" />
         </aside>
         <task-agenda-view :ctx="this" :plugin="plugin" />
       </div>
@@ -80,6 +82,7 @@
 
 <script>
 import { getCurrentInstance } from 'vue';
+import { Notice } from 'obsidian';
 
 import { Tasks } from '../composables/useTasks.js';
 import {
@@ -696,17 +699,23 @@ export default {
       this.dragOverKey = '';
       this.dragTask = null;
     },
+    onDragLeave() { this.dragOverKey = ''; },
+    // 日程视图迷你日历落日：复用统一的日期写回；保持当前所选日期不变，只在右上角提示成功。
+    async onAgendaMiniDrop(dayKey, e) {
+      const ok = await this.onDrop(dayKey, e);
+      if (ok) new Notice(this.$t('app.rescheduleDone'));
+    },
     // 月视图 / 日程视图的日期格放置：拖入某天即改期到那天
     async onDrop(dayKey, e) {
       const t = this.dragTask;
       const copy = this.dragCopy || !!(e && (e.altKey || e.ctrlKey));
       this.onDragEnd();
-      if (!t) return;
+      if (!t) return false;
       // 原地放下：落点已是任务当前日期则跳过。跨日任务以开始日（startAt）为锚点判断，
       // 否则仅比较 dueAt（结束日）会把「拖到最后一天」误判为原地而无效果。
       const anchorKey = spansDays(t) ? ymd(new Date(t.startAt)) : (t.dueAt ? ymd(new Date(t.dueAt)) : null);
       // 复制模式允许落到原日期（生成当天副本）；移动模式原地放下则跳过
-      if (anchorKey && anchorKey === dayKey && !copy) return;
+      if (anchorKey && anchorKey === dayKey && !copy) return false;
       // 无日期任务（来自左侧待办列表）拖入某天 → 默认全天；有日期任务保留原时刻
       const allDay = t.dueAt ? !!t.dueAllDay : true;
       let dueAt;
@@ -742,8 +751,10 @@ export default {
         else await Tasks.updateTask(t.guid, payload);
         await this.reload();
         this.maybeRefreshNoDate();
+        return true;
       } catch (e) {
         this.error = this.$t('app.rescheduleFail') + (e && e.message || e);
+        return false;
       }
     },
     statusIcon(t) { return statusIcon(t); },
