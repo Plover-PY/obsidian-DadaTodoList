@@ -8,13 +8,13 @@
         <div class="tk-tl-dh-row1">
           <span class="tk-tl-wd">{{ $t('app.weekShort', { wd: col.weekday }) }}</span>
           <span class="tk-tl-dt">{{ col.md }}</span>
-          <span v-if="col.label" class="tk-tl-today-badge tk-today-badge">{{ col.label }}</span>
+          <span v-if="col.label" class="tk-tl-today-badge tk-today-dot">{{ col.label }}</span>
           <span v-else-if="col.label" class="tk-tl-rel">{{ col.label }}</span>
-          <button class="tk-add" @click="handlers.add(col.key)" :title="$t('app.addDayTask')"><i class="la la-plus-circle"></i></button>
+          <button class="tk-add" @click="handlers.add(col.key)" v-tooltip="$t('app.addDayTask')"><i class="la la-plus-circle"></i></button>
         </div>
         <div class="tk-tl-dh-row2">
           <!-- 法定节假日：休/班 自绘徽标（对齐月视图） -->
-          <span v-if="helpers.holidayOf(col.key)" class="tk-tl-hb" :class="helpers.holidayOf(col.key).rest ? 'is-rest' : 'is-work'" :title="helpers.holidayOf(col.key).name">
+          <span v-if="helpers.holidayOf(col.key)" class="tk-tl-hb" :class="helpers.holidayOf(col.key).rest ? 'is-rest' : 'is-work'" v-tooltip="helpers.holidayOf(col.key).name">
             {{ helpers.holidayOf(col.key).rest ? $t('app.rest') : $t('app.work') }}
           </span>
           <span class="tk-tl-lunar">{{ helpers.lunarDayText(col.date) }}</span>
@@ -48,10 +48,10 @@
         <span v-if="spanRange(b.t)" class="tk-tl-adrange">{{ spanRange(b.t) }}</span>
         <!-- 跨日期横跨条：选中后首/尾出现拖动柄（拖左柄改开始日、拖右柄改结束日，另一端不变） -->
         <div v-if="isSpanSelected(b)" class="tk-tl-span-h tk-tl-span-h-l"
-             :title="$t('app.spanMoveTip')"
+             v-tooltip="$t('app.spanMoveTip')"
              @pointerdown.stop.prevent="onSpanResizeDown('start', b, $event)" @mousedown.stop.prevent @click.stop.prevent @dragstart.stop.prevent></div>
         <div v-if="isSpanSelected(b)" class="tk-tl-span-h tk-tl-span-h-r"
-             :title="$t('app.spanMoveTip')"
+             v-tooltip="$t('app.spanMoveTip')"
              @pointerdown.stop.prevent="onSpanResizeDown('end', b, $event)" @mousedown.stop.prevent @click.stop.prevent @dragstart.stop.prevent></div>
       </div>
     </div>
@@ -103,7 +103,7 @@
              @dragstart="onBlockDragStart(b.t, $event)" @dragend="handlers.dragEnd"
              @click.stop="onBlockClick(b.t, $event)" @dblclick.stop="handlers.open(b.t)"
              @contextmenu.prevent="handlers.ctx(b.t, $event)">
-          <div class="tk-tl-rsz tk-tl-rsz-top" :title="$t('app.resizeStartTip')"
+          <div class="tk-tl-rsz tk-tl-rsz-top" v-tooltip="$t('app.resizeStartTip')"
                @pointerdown.stop.prevent="onResizeDown('top', b, $event)" @mousedown.stop.prevent @click.stop.prevent
                @dragstart.stop.prevent></div>
           <div class="tk-tl-bc">
@@ -114,7 +114,7 @@
             </div>
             <span class="tk-tl-time" v-tooltip="$t('app.dblclickTimeTip')" @dblclick.stop="openTimePop(b, $event)">{{ helpers.timeText(b.t) }}</span>
           </div>
-          <div class="tk-tl-rsz tk-tl-rsz-bot" :title="$t('app.resizeEndTip')"
+          <div class="tk-tl-rsz tk-tl-rsz-bot" v-tooltip="$t('app.resizeEndTip')"
                @pointerdown.stop.prevent="onResizeDown('bottom', b, $event)" @mousedown.stop.prevent @click.stop.prevent
                @dragstart.stop.prevent></div>
         </div>
@@ -501,7 +501,7 @@ export default {
 .tk-tl-hb.is-work { color: var(--text-on-accent); background: var(--c-cancel); }
 .tk-tl-lunar { flex: none; font-size: 11px; color: var(--ink-soft); white-space: nowrap; }
 .tk-tl-lunar-tag { flex: none; font-size: 11px; color: var(--c-cancel); white-space: nowrap; }
-/* 「今日」徽标外观见全局 .task-app .tk-today-badge；.tk-tl-today-badge 仅作钩子供窄屏隐藏规则使用。 */
+/* 「今」徽标外观见全局 .task-app .tk-today-dot；.tk-tl-today-badge 仅作钩子供窄屏隐藏规则使用。 */
 .tk-tl-rel { flex: none; color: var(--ink-soft); font-size: 11px; }
 .tk-tl-dayhead.today .tk-tl-wd { color: var(--gold); }
 /* 当日泳道浅主题色底：用 Obsidian 主题强调色（var(--gold) = --interactive-accent）做浅底，

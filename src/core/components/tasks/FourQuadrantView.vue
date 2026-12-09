@@ -23,7 +23,7 @@
                  :title="$t('app.postponeAllTip')" @click.stop="ctx.openPostpone(grp.tasks)">{{ $t('app.postponeBtn') }}</div>
           </div>
           <div v-for="t in grp.tasks" v-show="!isGroupCollapsed(q.key, grp.key)" :key="t.guid" class="tk-q-item"
-               :class="{ dragging: dragGuid === t.guid }"
+               :class="{ dragging: dragGuid === t.guid, 'is-overdue-group': grp.isOverdue }"
                :style="{ '--q-color': q.color }"
                draggable="true" @dragstart="onDragStart(t, $event)" @dragend="clearDrag"
                @click="onTaskClick(t, $event)" @contextmenu.prevent="ctx.openCtx(t, $event)">
@@ -36,9 +36,14 @@
               </div>
             </div>
             <div class="tk-q-meta">
-              <span v-if="grp.isOverdue" class="tk-q-date is-overdue">{{ dateText(t) }}</span>
-              <span v-else-if="spanRange(t)" class="tk-q-range">{{ spanRange(t) }}</span>
-              <span v-else-if="timeText(t)" class="tk-q-time">{{ timeText(t) }}</span>
+              <template v-if="grp.isOverdue">
+                <span class="tk-q-date is-overdue">{{ dateText(t) }}</span>
+                <span v-if="timeText(t)" class="tk-q-time is-overdue">{{ timeText(t) }}</span>
+              </template>
+              <template v-else>
+                <span v-if="spanRange(t)" class="tk-q-range">{{ spanRange(t) }}</span>
+                <span v-else-if="timeText(t)" class="tk-q-time">{{ timeText(t) }}</span>
+              </template>
             </div>
           </div>
         </template>
@@ -266,7 +271,8 @@ export default {
 /* 日期与时间靠右、同一行内展示 */
 .tk-q-meta { flex: none; text-align: right; display: flex; flex-direction: row; align-items: baseline; gap: 6px; }
 .tk-q-date, .tk-q-time, .tk-q-range { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tk-q-date.is-overdue { color: var(--c-cancel); }
+.tk-q-date.is-overdue, .tk-q-time.is-overdue,
+.tk-q-item.is-overdue-group .tk-q-time { color: var(--c-cancel); }
 .tk-q-empty { color: var(--ink-soft); opacity: .6; text-align: center; padding: 22px 0; font-size: 12.5px; }
 /* 象限内按日期分组：组头（标签 + 计数 + 已过期的顺延按钮）；上间距加宽，分组间隔更明显 */
 .tk-grp-h { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; cursor: pointer; user-select: none; }

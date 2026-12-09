@@ -12,19 +12,21 @@
     </div>
     <div class="tk-mc-week"><span v-for="(w, i) in weekLabels" :key="i">{{ w }}</span></div>
     <div class="tk-mc-grid">
-      <div v-for="(c, i) in cells" :key="i" class="tk-mc-cell"
-           :class="{ empty: !c, sel: c && c.iso === value, today: c && c.iso === todayKey, 'has-tasks': c && c.count > 0, 'has-hb': c && !!c.holiday, 'drop-target': c && dragOverKey === c.iso }"
-           @click="c && selectDay(c.iso)"
-           @dragover.prevent="c && onCellDragOver(c.iso, $event)"
-           @drop.prevent="c && onCellDrop(c.iso, $event)">
-        <template v-if="c">
-          <span class="tk-mc-num">{{ c.day }}</span>
-          <span v-if="c.count > 0" class="tk-mc-dot"></span>
-          <template v-if="showLunar">
-            <span class="tk-mc-lunar" :class="{ 'is-fest': !!c.tag }">{{ c.tag || c.lunar }}</span>
-            <span v-if="c.holiday" class="tk-mc-hb" :class="c.holiday.rest ? 'is-rest' : 'is-work'" :title="c.holiday.name">{{ c.holiday.rest ? $t('app.rest') : $t('app.work') }}</span>
+      <div v-for="(row, ri) in weekRows" :key="'row' + ri" class="tk-mc-row" :class="{ 'is-current': row.current }">
+        <div v-for="(c, i) in row.cells" :key="ri + '-' + i" class="tk-mc-cell"
+             :class="{ empty: !c, sel: c && c.iso === value, today: c && c.iso === todayKey, 'has-tasks': c && c.count > 0, 'has-hb': c && !!c.holiday, 'drop-target': c && dragOverKey === c.iso }"
+             @click="c && selectDay(c.iso)"
+             @dragover.prevent="c && onCellDragOver(c.iso, $event)"
+             @drop.prevent="c && onCellDrop(c.iso, $event)">
+          <template v-if="c">
+            <span class="tk-mc-num">{{ c.day }}</span>
+            <span v-if="c.count > 0" class="tk-mc-dot"></span>
+            <template v-if="showLunar">
+              <span class="tk-mc-lunar" :class="{ 'is-fest': !!c.tag }" v-tooltip="c.tag || c.lunar">{{ c.tag || c.lunar }}</span>
+              <span v-if="c.holiday" class="tk-mc-hb" :class="c.holiday.rest ? 'is-rest' : 'is-work'" v-tooltip="c.holiday.name">{{ c.holiday.rest ? $t('app.rest') : $t('app.work') }}</span>
+            </template>
           </template>
-        </template>
+        </div>
       </div>
     </div>
   </div>
@@ -86,12 +88,17 @@ export default {
       return Array.from({ length: 7 }, (_, i) => a[(rot + i) % 7]);
     },
     cells() {
+      // 当前周以「所选日期」所在周为准；宽屏月历据此加底纹，窄屏本身只显示这一周。
+      const anchor = parseYmd(this.value) || new Date();
+      const wsStart = weekStartOf(anchor, this.ws);
+      const wsEnd = new Date(wsStart.getTime());
+      wsEnd.setDate(wsEnd.getDate() + 6);
       if (this.weekMode) {
         const out = [];
         for (let i = 0; i < 7; i++) {
           const d = new Date(this.anchor.getTime());
           d.setDate(d.getDate() + i);
-          out.push(this.buildCell(d));
+          out.push(this.buildCell(d, wsStart, wsEnd));
         }
         return out;
       }
@@ -101,8 +108,17 @@ export default {
       const days = new Date(year, month, 0).getDate();
       const out = [];
       for (let i = 0; i < lead; i++) out.push(null);
-      for (let d = 1; d <= days; d++) out.push(this.buildCell(new Date(year, month - 1, d)));
+      for (let d = 1; d <= days; d++) out.push(this.buildCell(new Date(year, month - 1, d), wsStart, wsEnd));
       while (out.length % 7) out.push(null);
+      return out;
+    },
+    // 按整行渲染，宽屏当前周的底纹才能连续，而不是每个格子各一块。
+    weekRows() {
+      const out = [];
+      for (let i = 0; i < this.cells.length; i += 7) {
+        const row = this.cells.slice(i, i + 7);
+        out.push({ cells: row, current: !this.weekMode && row.some((c) => c && c.inWeek) });
+      }
       return out;
     }
   },
@@ -130,14 +146,16 @@ export default {
     }
   },
   methods: {
-    buildCell(date) {
+    buildCell(date, wsStart, wsEnd) {
       const iso = ymd(date);
+      const inWeek = !!(wsStart && wsEnd && date >= wsStart && date <= wsEnd);
       const rawLunar = this.showLunar ? lunarDayText(date) : '';
       // 初一文案形如「腊月 初一」「闰九月 初一」：只显示农历月，不显示「初一」
       const lunar = /^\S+月\s+\S+$/.test(rawLunar) ? rawLunar.split(/\s+/)[0] : rawLunar;
       return {
         iso,
         day: date.getDate(),
+        inWeek,
         count: this.markedDates.get(iso) || 0,
         lunar,
         tag: this.showLunar ? lunarTagText(date) : '',
@@ -201,15 +219,20 @@ export default {
 .tk-mc-btn:hover { color: var(--ink); background: var(--background-modifier-hover); }
 .tk-mc-btn.ico { padding: 3px 6px; }
 .tk-mc-btn.ico .la { font-size: 14px; }
-.tk-mc-week, .tk-mc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-.tk-mc-week { margin-bottom: 4px; }
+.tk-mc-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 4px; }
+.tk-mc-grid { display: flex; flex-direction: column; gap: 3px; }
+.tk-mc-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; border-radius: 8px; }
 .tk-mc-week span { text-align: center; font-size: 11px; color: var(--ink-soft); }
 /* 默认边框透明（保留占位与选中态边框），今天的高亮由 .today 的 inset 描边承担 */
-.tk-mc-cell { position: relative; min-height: 50px; padding: 4px 2px; border: 1px solid transparent; border-radius: 8px; background: var(--panel); cursor: pointer; text-align: center; transition: background .15s ease, border-color .15s ease; }
+.tk-mc-cell { position: relative; min-width: 0; min-height: 50px; padding: 4px 2px; border: 1px solid transparent; border-radius: 8px; background: var(--panel); cursor: pointer; text-align: center; overflow: hidden; transition: background .15s ease, border-color .15s ease; }
 .tk-mc-cell:hover { background: var(--background-modifier-hover); }
 /* 空日期占位格：不可点击，不显示 hover 与手型光标 */
 .tk-mc-cell.empty { background: transparent; cursor: default; }
 .tk-mc-cell.empty:hover { background: transparent; }
+/* 宽屏月历：所选日期所在周整行加淡色底纹，格子透明让底纹连续 */
+.tk-mc-row.is-current { background: var(--gold-bg); }
+.tk-mc-row.is-current .tk-mc-cell:not(.sel):not(.drop-target) { background: transparent; }
+.tk-mc-row.is-current .tk-mc-cell:not(.empty):not(.sel):not(.drop-target):hover { background: var(--background-modifier-hover); }
 .tk-mc-num { font-size: 13px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 /* 右上角有休/班角标时，日期数字略左移，避免与角标重叠 */
 .tk-mc-cell.has-hb .tk-mc-num { padding-right: 10px; }

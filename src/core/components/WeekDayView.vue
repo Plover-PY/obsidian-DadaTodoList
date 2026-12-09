@@ -214,7 +214,7 @@ export default {
       return {
         key,
         date: d,
-        label: isToday ? this.$t('app.todayBadge') : '',
+        label: isToday ? this.$t('app.todayMark') : '',
         weekday: weekdayShort(d),
         md: (d.getMonth() + 1) + '/' + d.getDate(),
         tasks,
@@ -487,9 +487,9 @@ export default {
         this.$emit('error', this.$t('app.rescheduleFail') + (err && err.message || err));
       }
     },
-    // 拖拽提示：纯标题 +「可拖动改期」说明
+    // Obsidian tooltip：只显示任务标题，不拼接拖拽提示
     dragHint(t) {
-      return this.$t('app.dragHintFull', { title: plainInline(t.summary) });
+      return plainInline(t && t.summary);
     },
     // v-html 内的链接点击：拦截 [[双链]] 跳转，其余 <a> 仅阻止冒泡（保留默认跳转）
     richClick(e) {

@@ -17,9 +17,11 @@
 
     <!-- 顶部：各视图控件（左）+ 视图切换（右），抽离为 TaskTopBar 组件 -->
     <task-top-bar :view="view" :range-label="rangeLabel" :todo-panel-open="todoPanelOpen"
+                  :overdue-open="agendaOverdueOpen" :overdue-count="agendaOverdueTasks.length"
                   :hide-done="hideDone" :cl-main-view="clMainView"
                   @navigate="onNav" @switch-view="switchView"
                   @toggle-todo-panel="todoPanelOpen = !todoPanelOpen"
+                  @toggle-overdue="agendaOverdueOpen = !agendaOverdueOpen"
                   @toggle-hide-done="toggleHideDone" @set-cl-main-view="setClMainView"
                   @new-task="openNew()" />
 
@@ -50,7 +52,16 @@
                                 @select="agendaNavSelect"
                                 @drag-over="onDragOver" @drag-leave="onDragLeave" @drop="onAgendaMiniDrop" />
         </aside>
-        <task-agenda-view :ctx="this" :plugin="plugin" />
+        <task-agenda-view :ctx="this" :plugin="plugin"
+                          @update:overdue-tasks="agendaOverdueTasks = $event" />
+        <!-- 已过期任务：与月视图同一个待办池组件，展开在页面内部，无遮罩 -->
+        <todo-side-panel :open="agendaOverdueOpen && !!agendaOverdueTasks.length" mode="overdue"
+                         :tasks="agendaOverdueTasks" :drag-guid="dragGuid" :drag-task="dragTask"
+                         @toggle-panel="agendaOverdueOpen = false"
+                         @postpone-all="openPostpone(agendaOverdueTasks)"
+                         @drag-start="onDragStart" @drag-end="onDragEnd"
+                         @open-task="onTaskClick" @rich-click="onRichClick"
+                         @saved="onSaved" @error="setError" />
       </div>
 
       <!-- ===== 四象限视图（按优先级分 2×2 象限） ===== -->
@@ -82,7 +93,6 @@
 
 <script>
 import { getCurrentInstance } from 'vue';
-import { Notice } from 'obsidian';
 
 import { Tasks } from '../composables/useTasks.js';
 import {
@@ -97,6 +107,7 @@ import {
 } from '../composables/tasks-logic.js';
 import TaskEditorModal from '../components/TaskEditorModal.vue';
 import TaskTopBar from '../components/TaskTopBar.vue';
+import TodoSidePanel from '../components/TodoSidePanel.vue';
 import WeekDayView from '../components/WeekDayView.vue';
 import TaskRow from '../components/tasks/TaskRow.vue';
 import { openTaskInFile } from '../utils/openTaskInFile.js';
@@ -124,7 +135,7 @@ export default {
   name: 'TasksApp',
   components: {
     TaskRow, ChecklistView, FourQuadrantView,
-    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, WeekDayView, TaskContextMenu, ViewPill
+    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, TodoSidePanel, WeekDayView, TaskContextMenu, ViewPill
   },
   setup() {
     // 列表视图状态域（筛选 / 清单 / 分桶 / 顺延）抽离至 useListState；
@@ -180,6 +191,9 @@ export default {
       hideDone: tv.hideDone,
       // 日程视图：已延期分组默认折叠
       agendaCollapsed: { overdue: true },
+      // 日程视图：已过期待办池（页面内嵌展开，与月视图待办池同款样式）
+      agendaOverdueOpen: false,
+      agendaOverdueTasks: [],
       // 日程视图：小日历选中的日期（右侧只显示该日待办）
       agendaActiveKey: ymd(new Date()),
       // 窄面板（面板宽度 ≤480px）：日程日历切换为「只显示当周 + 左右切周」
@@ -193,6 +207,8 @@ export default {
   watch: {
     // 待办池展开状态持久化到本机（默认展开，用户收起后也记住）
     todoPanelOpen(v) { try { localStorage.setItem('dada:todoPanelOpen', v ? '1' : '0'); } catch (e) { /* 忽略 */ } },
+    // 已过期待办清零后自动收起，避免下次出现新逾期任务时面板意外展开
+    agendaOverdueTasks(v) { if (!v || !v.length) this.agendaOverdueOpen = false; },
     // 左侧竖向菜单折叠态持久化（'0' = 展开，其余 = 收起）；仅竖向菜单生效
     proRailCollapsed(v) {
       if (this.verticalMenu) { try { window.localStorage.setItem('tk-pro-rail-collapsed', v ? '1' : '0'); } catch (e) { /* 忽略 */ } }
@@ -660,7 +676,7 @@ export default {
     },
     /* ---------- 拖拽改期：拖到某天的列即把该任务改为那天的任务 ---------- */
     dragHint(t) {
-      return this.$t('app.dragHintFull', { title: plainInline(t.summary) });
+      return plainInline(t && t.summary);
     },
     // 标题渲染：把 [文本](链接) 与 #标签 解析为可点击链接 / 样式化标签
     richSummary(t) {
@@ -700,10 +716,9 @@ export default {
       this.dragTask = null;
     },
     onDragLeave() { this.dragOverKey = ''; },
-    // 日程视图迷你日历落日：复用统一的日期写回；保持当前所选日期不变，只在右上角提示成功。
+    // 日程视图迷你日历落日：复用统一的日期写回，保持当前所选日期不变。
     async onAgendaMiniDrop(dayKey, e) {
-      const ok = await this.onDrop(dayKey, e);
-      if (ok) new Notice(this.$t('app.rescheduleDone'));
+      await this.onDrop(dayKey, e);
     },
     // 月视图 / 日程视图的日期格放置：拖入某天即改期到那天
     async onDrop(dayKey, e) {
@@ -895,10 +910,8 @@ export default {
 
 /* 周/日视图容器样式（.tk-tlview/.tk-tl-wrap）已迁至 WeekDayView.vue */
 
-/* ===== 月视图 ===== */
+/* ===== 月视图（.tk-month-wrap / .tk-month-card 样式见 TaskMonthView.vue） ===== */
 .tk-monthview { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.tk-month-wrap { display: flex; align-items: flex-start; }
-.tk-month-card { flex: 1 1 auto; min-width: 0; }
 
 /* 待办面板折叠箭头样式已随顶栏迁至 TaskTopBar.vue */
 
@@ -985,6 +998,7 @@ export default {
     position: static; align-self: stretch; padding: 0;
     border: none; border-radius: 0; background: transparent; }
   .tk-agenda-layout :deep(.tk-agendaview) { flex: 1 1 auto; width: 100%; }
+  .tk-agenda-layout > .tk-side { flex: 1 1 auto; width: 100%; max-height: none; min-height: 0; margin: 0; }
   .tk-ag-nav :deep(.tk-mc-cell) { min-height: 40px; padding: 4px 2px; }
   .tk-ag-nav :deep(.tk-mc-head) { margin-bottom: 6px; }
 }
@@ -994,6 +1008,7 @@ export default {
     position: static; align-self: stretch; padding: 0;
     border: none; border-radius: 0; background: transparent; }
   .tk-agenda-layout :deep(.tk-agendaview) { flex: 1 1 auto; width: 100%; }
+  .tk-agenda-layout > .tk-side { flex: 1 1 auto; width: 100%; max-height: none; min-height: 0; margin: 0; }
   .tk-ag-nav :deep(.tk-mc-cell) { min-height: 40px; padding: 4px 2px; }
   .tk-ag-nav :deep(.tk-mc-head) { margin-bottom: 6px; }
 }

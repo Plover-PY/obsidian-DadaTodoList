@@ -16,15 +16,15 @@
             <div class="cel-top">
               <div class="cel-date">
                 <!-- 法定节假日：休/班 自绘徽标（替代 el-badge） -->
-                <span v-if="ctx.holidayOf(c.day)" class="cel-hb" :class="ctx.holidayOf(c.day).rest ? 'is-rest' : 'is-work'" :title="ctx.holidayOf(c.day).name">
+                <span v-if="ctx.holidayOf(c.day)" class="cel-hb" :class="ctx.holidayOf(c.day).rest ? 'is-rest' : 'is-work'" v-tooltip="ctx.holidayOf(c.day).name">
                   {{ ctx.holidayOf(c.day).rest ? $t('app.rest') : $t('app.work') }}
                 </span>
-                <span v-if="c.today" class="cel-today tk-today-badge">{{ $t('app.todayBadge') }}</span>
                 <span class="cel-day">{{ c.day.split('-')[2] }}</span>
                 <span class="cel-lunar">{{ ctx.lunarDayText(c.date) }}</span>
+                <span v-if="c.today" class="cel-today tk-today-dot">{{ $t('app.todayMark') }}</span>
                 <span v-if="ctx.lunarTagText(c.date)" class="cel-lunar-tag">{{ ctx.lunarTagText(c.date) }}</span>
               </div>
-              <button class="tk-add" type="button" :title="$t('app.addDayTask')" @click.stop="ctx.openNew(c.day)"><i class="la la-plus-circle"></i></button>
+              <button class="tk-add" type="button" v-tooltip="$t('app.addDayTask')" @click.stop="ctx.openNew(c.day)"><i class="la la-plus-circle"></i></button>
             </div>
             <div class="cel-tasks">
               <!-- 单日任务（跨日任务由上方横跨条渲染，不在此重复） -->
@@ -42,10 +42,10 @@
                 <span v-if="ctx.taskTime(t)" class="cel-task-time">{{ ctx.taskTime(t) }}</span>
                 <!-- 单日全天：选中后首/尾出现拖动柄，可延伸为跨日期 -->
                 <div v-if="isChipSelected(t)" class="cel-span-h cel-span-h-l"
-                     :title="$t('app.spanMoveTip')"
+                     v-tooltip="$t('app.spanMoveTip')"
                      @pointerdown.stop.prevent="onSpanResizeDown('start', t, w, $event)" @mousedown.stop.prevent @click.stop.prevent @dragstart.stop.prevent></div>
                 <div v-if="isChipSelected(t)" class="cel-span-h cel-span-h-r"
-                     :title="$t('app.spanMoveTip')"
+                     v-tooltip="$t('app.spanMoveTip')"
                      @pointerdown.stop.prevent="onSpanResizeDown('end', t, w, $event)" @mousedown.stop.prevent @click.stop.prevent @dragstart.stop.prevent></div>
               </div>
             </div>
@@ -55,7 +55,7 @@
             <div v-for="b in w.bars" :key="b.t.guid" class="cel-bar"
                  :class="{ done: b.t.completed || b.t.cancelled, dragging: ctx.dragGuid === b.t.guid, selected: selectedGuid === b.t.guid, 'cont-start': b.contStart, 'cont-end': b.contEnd }"
                  :style="barStyle(b)"
-                 :title="ctx.dragHint(b.t)" :draggable="!resizing"
+                 v-tooltip="ctx.dragHint(b.t)" :draggable="!resizing"
                  @dragstart="ctx.onDragStart(b.t, $event)"
                  @dragend="ctx.onDragEnd"
                  @click.stop="onSelect(b.t, $event)" @dblclick.stop="ctx.onTaskClick(b.t, $event)"
@@ -67,10 +67,10 @@
               <span class="cel-bar-range">{{ ctx.spanRange(b.t) }}</span>
               <!-- 全天/跨日期条：选中后首/尾出现拖动柄（拖左柄改开始日、拖右柄改结束日，另一端不变） -->
               <div v-if="isSpanSelected(b)" class="cel-span-h cel-span-h-l"
-                   :title="$t('app.spanMoveTip')"
+                   v-tooltip="$t('app.spanMoveTip')"
                    @pointerdown.stop.prevent="onSpanResizeDown('start', b.t, w, $event)" @mousedown.stop.prevent @click.stop.prevent @dragstart.stop.prevent></div>
               <div v-if="isSpanSelected(b)" class="cel-span-h cel-span-h-r"
-                   :title="$t('app.spanMoveTip')"
+                   v-tooltip="$t('app.spanMoveTip')"
                    @pointerdown.stop.prevent="onSpanResizeDown('end', b.t, w, $event)" @mousedown.stop.prevent @click.stop.prevent @dragstart.stop.prevent></div>
             </div>
           </div>
@@ -288,7 +288,7 @@ export default {
 .cel-hb.is-rest { color: var(--text-on-accent); background: var(--c-done); }
 .cel-hb.is-work { color: var(--text-on-accent); background: var(--c-cancel); }
 .cel-day { font-size: 14px; font-weight: 600; color: var(--ink); }
-/* 月视图今日格「今日」徽标：外观见全局 .tk-today-badge，此处仅补垂直居中对齐日期数字 */
+/* 月视图今日格「今」徽标：外观见全局 .tk-today-dot，此处仅补垂直居中对齐日期数字 */
 .cel-today { align-self: center; }
 .cel-lunar { font-size: 11px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cel-lunar-tag { font-size: 11px; color: var(--c-cancel); white-space: nowrap; }

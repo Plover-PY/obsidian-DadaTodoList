@@ -24,16 +24,24 @@
         </button>
       </template>
 
-      <!-- 日程视图：区间 + 仅显示待办 + 新建（「今日」在左侧日历里） -->
+      <!-- 日程视图：已过期待办池 + 仅显示待办 + 新建（「今日」在左侧日历里） -->
       <template v-else-if="view === 'agenda'">
-        <span class="tk-range">{{ rangeLabel }}</span>
-        <button class="tk-btn ico" type="button" :class="{ on: hideDone }"
-                v-tooltip="hideDone ? $t('app.showAll') : $t('app.hideDone')" @click="$emit('toggle-hide-done')">
-          <i class="la" :class="hideDone ? 'la-eye-slash' : 'la-eye'"></i>
-        </button>
-        <button class="tk-btn ico" type="button" v-tooltip="$t('app.newTask')" @click="$emit('new-task')">
-          <i class="la la-plus"></i>
-        </button>
+        <div class="tk-ag-btns">
+          <button v-if="overdueCount > 0" class="tk-btn tk-tb-overdue" type="button" :class="{ on: overdueOpen }"
+                  :title="overdueOpen ? $t('app.collapseTodo') : $t('app.expandTodo')"
+                  @click="$emit('toggle-overdue')">
+            <i class="la la-exclamation-circle"></i><span>{{ $t('app.overdue') }}</span>
+            <span class="cnt">{{ overdueCount }}</span>
+            <i class="la tk-side-caret" :class="overdueOpen ? 'la-angle-right' : 'la-angle-left'"></i>
+          </button>
+          <button class="tk-btn ico" type="button" :class="{ on: hideDone }"
+                  v-tooltip="hideDone ? $t('app.showAll') : $t('app.hideDone')" @click="$emit('toggle-hide-done')">
+            <i class="la" :class="hideDone ? 'la-eye-slash' : 'la-eye'"></i>
+          </button>
+          <button class="tk-btn ico" type="button" v-tooltip="$t('app.newTask')" @click="$emit('new-task')">
+            <i class="la la-plus"></i>
+          </button>
+        </div>
       </template>
 
       <!-- 清单视图：列表/分栏分段切换 + 仅显示待办，贴近右侧视图切换 -->
@@ -82,10 +90,13 @@ export default {
     // 区间文案（周视图日期区间 / 日视图日期 / 月份 / 日程区间），由父级按视图给入
     rangeLabel: { type: String, default: '' },
     todoPanelOpen: { type: Boolean, default: false },
+    // 日程视图：已过期待办池的顶部入口（与待办池按钮同款，置于顶栏左侧）
+    overdueOpen: { type: Boolean, default: false },
+    overdueCount: { type: Number, default: 0 },
     hideDone: { type: Boolean, default: false },
     clMainView: { type: String, default: 'cols' }
   },
-  emits: ['navigate', 'toggle-todo-panel', 'toggle-hide-done', 'new-task', 'set-cl-main-view'],
+  emits: ['navigate', 'toggle-todo-panel', 'toggle-overdue', 'toggle-hide-done', 'new-task', 'set-cl-main-view'],
   computed: {
     // 周/日/月共用的导航文案（i18n key）；其余视图返回 null 走各自分支
     nav() {
@@ -107,6 +118,10 @@ export default {
 .tk-range { font-size: 16px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 /* 清单视图无日期区间，单独把「列表/分栏 + 仅显示待办」推到右侧贴近视图切换 */
 .tk-cl-hide { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+/* 日程视图无日期区间：整组按钮右对齐 */
+.tk-ag-btns { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* 日程视图「已过期」入口：与待办池按钮同款，只把图标改为逾期色 */
+.tk-tb-overdue > .la-exclamation-circle { color: var(--c-cancel); }
 
 /* ===== 入场动画 ===== */
 @keyframes tkTopbarRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

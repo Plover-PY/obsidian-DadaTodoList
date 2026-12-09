@@ -5,14 +5,16 @@
    所有类名均以 tk- 前缀限定，并挂在 .task-app 容器下，避免全局污染。
    设计令牌（--gold 等）定义在 .task-app 上，经 CSS 变量继承到子组件。 */
 
-/* ===== 统一「今日」徽标（日/周/月/日程视图共用同一外观） =====
-   主题强调色胶囊，跟随 Obsidian 主题（var(--gold)）。各视图在模板加 .tk-today-badge 即可，
-   组件内仅保留各自特有属性（如月视图 .cel-today 的 align-self）。 */
-.task-app .tk-today-badge {
+/* ===== 统一「今」徽标（日/周/月/日程视图共用同一外观） =====
+   红底白字圆形胶囊；各视图在模板加 .tk-today-dot 即可，
+   组件内仅保留各自特有属性（如周视图窄屏隐藏钩子、月视图 .cel-today 的 align-self）。 */
+.task-app .tk-today-dot {
   flex: none;
-  font-size: 10px; font-weight: 700;
-  color: var(--text-on-accent); background: var(--gold);
-  padding: 1px 7px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--c-cancel); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 1;
+  vertical-align: middle;
 }
 
 /* ===== 统一「添加」按钮（日/周/月/日程/清单视图共用同一外观） =====
@@ -77,7 +79,7 @@
 }
 .task-app .tk-check.done { color: var(--c-done); }
 /* 已取消：红色减号圆圈（类名翻倍提高优先级，压过各视图 scoped 的局部覆盖） */
-.task-app .tk-check.la-minus-circle.la-minus-circle { color: var(--c-cancel); }
+.task-app .tk-check.la-minus-circle.la-minus-circle,
 .task-app .tk-check.la-minus-circle.la-minus-circle:hover { color: var(--c-cancel); }
 
 /* ===== 标签胶囊（列表展示 / 详情面板可删可增 / 日历侧栏） ===== */
@@ -229,6 +231,19 @@
   transition: background .15s ease, color .15s ease, border-color .15s ease;
 }
 .task-app .tk-side-close:hover { background: var(--gold-bg); color: var(--ink); border-color: var(--gold-soft); }
+/* 已过期抽屉标题里的「全部顺延」按钮，与待办池关闭按钮同高 */
+.task-app .tk-side-h .tk-side-postpone {
+  flex: none; margin-left: 6px; padding: 2px 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+  color: var(--c-cancel); font: inherit; font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: background .15s ease;
+}
+.task-app .tk-side-h .tk-side-postpone:hover { background: rgba(224, 88, 79, .12); }
+/* 逾期面板头部：英文文案较长时标题可省略，顺延/关闭按钮保持同行且不溢出 */
+.task-app .tk-side-h.is-overdue { gap: 6px; }
+.task-app .tk-side-h-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-app .tk-side-h.is-overdue .tk-side-postpone { margin-left: auto; padding: 2px 6px; white-space: nowrap; }
+.task-app .tk-side-h.is-overdue .tk-side-close { margin-left: 0; }
 /* 待办池标题前的图标 */
 .task-app .tk-side-h .tk-pool-ic { color: var(--gold); font-size: 16px; flex: none; }
 /* 待办池标题下的数据来源小字说明 */
@@ -291,6 +306,28 @@
 .task-app .tk-side .tk-check { cursor: default; pointer-events: none; }
 .task-app .tk-side .tk-check:hover { color: var(--ink-soft); }
 .task-app .tk-side-sum { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+/* 逾期列表：左侧标题/标签两行，右侧日期/时间两行 */
+.task-app .tk-side-item.is-overdue { align-items: flex-start; }
+.task-app .tk-side-item-left {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 6px;
+}
+.task-app .tk-side-item.is-overdue .tk-side-sum {
+  flex: 0 1 auto; min-width: 0; width: auto;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal;
+}
+.task-app .tk-side-tags {
+  flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: nowrap; gap: 4px; overflow: hidden;
+}
+.task-app .tk-side-tags .tk-tag { flex: none; white-space: nowrap; }
+.task-app .tk-side-item-right {
+  flex: none; margin-left: auto; display: flex; flex-direction: column;
+  align-items: flex-end; gap: 2px; text-align: right;
+}
+.task-app .tk-side-date, .task-app .tk-side-time {
+  flex: none; margin-left: 0; white-space: nowrap;
+  font-size: 11px; line-height: 1.5; font-variant-numeric: tabular-nums;
+  color: var(--c-cancel);
+}
 
 /* ===== 待办池结构化展示：独立事项 / 清单文件 / 分组（按文件名 → ### 标题 两级） ===== */
 .task-app .tk-side-sec { margin-bottom: 12px; }
@@ -300,8 +337,8 @@
   font-size: 13px; font-weight: 700; color: var(--ink);
   padding: 2px 2px 6px;
 }
-.task-app .tk-side-sec-h .tk-file-ic { color: var(--gold); font-size: 14px; flex: none; }
-/* 各类待办标题前的图标（独立事项等） */
+/* 各类待办标题前的图标（清单文件 / 独立事项等） */
+.task-app .tk-side-sec-h .tk-file-ic,
 .task-app .tk-side-sec-h .tk-sec-ic { color: var(--gold); font-size: 14px; flex: none; }
 /* 各类待办标题前的折叠箭头（独立事项 / 清单文件 / 分组 共用）：收起时指向右，展开时旋转指向下 */
 .task-app .tk-sec-caret {

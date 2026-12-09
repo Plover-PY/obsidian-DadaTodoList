@@ -1,35 +1,52 @@
 <template>
   <transition name="tk-side">
     <aside v-if="open" class="tk-side" :class="{ 'side-anim': animating, 'drop-active': dropActive }"
-           @dragenter.prevent @dragover.prevent="onPanelDragOver" @dragleave="onPanelDragLeave" @drop.prevent="onDropToPool">
-      <div class="tk-side-h">
-        <i class="la la-inbox tk-pool-ic"></i>
-        <span>{{ $t('app.todoPool') }}</span>
+           @dragenter.prevent @dragover.prevent="mode !== 'overdue' && onPanelDragOver"
+           @dragleave="mode !== 'overdue' && onPanelDragLeave" @drop.prevent="mode !== 'overdue' && onDropToPool">
+      <div class="tk-side-h" :class="{ 'is-overdue': mode === 'overdue' }">
+        <i class="la tk-pool-ic" :class="mode === 'overdue' ? 'la-exclamation-circle' : 'la-inbox'"></i>
+        <span class="tk-side-h-label">{{ mode === 'overdue' ? $t('app.overdue') : $t('app.todoPool') }}</span>
         <span class="cnt">{{ totalCount }}</span>
+        <button v-if="mode === 'overdue'" class="tk-side-postpone" type="button"
+                v-tooltip="$t('app.postponeAllTip')" @click.stop="$emit('postpone-all')">{{ $t('app.postponeAllBtn') }}</button>
         <button class="tk-side-close" type="button" :title="$t('app.collapseTodo')" @click="$emit('toggle-panel')"><i class="la la-times"></i></button>
       </div>
-      <div class="tk-side-sub">{{ $t('app.todoPoolSource') }}</div>
+      <div class="tk-side-sub">{{ mode === 'overdue' ? $t('app.overdueDragHint') : $t('app.todoPoolSource') }}</div>
 
       <div class="tk-side-body">
         <div v-if="!hasAny" class="tk-side-empty">{{ $t('app.noTodos') }}</div>
 
-        <!-- 独立事项：无日期、未归入任何清单（来自收件箱文件）；标题可折叠，右侧「?」悬停显示来源说明 -->
-        <section v-if="poolTasks.length" class="tk-side-sec">
-          <div class="tk-side-sec-h" @click="toggleCollapse('__standalone')">
+        <!-- 普通待办池：独立事项分组（标题可折叠）；逾期模式：直接平铺，不显示分组标题 -->
+        <section v-if="poolTasks.length" class="tk-side-sec" :class="{ 'is-overdue-list': mode === 'overdue' }">
+          <div v-if="mode !== 'overdue'" class="tk-side-sec-h" @click="toggleCollapse('__standalone')">
             <i class="la la-chevron-right tk-sec-caret" :class="{ open: !isCollapsed('__standalone') }"></i>
             <i class="la la-sticky-note tk-sec-ic"></i>
             <span class="tk-side-sec-title">{{ $t('app.standalone') }}</span>
             <span class="cnt">{{ poolTasks.length }}</span>
           </div>
-          <div v-show="!isCollapsed('__standalone')" class="tk-side-list">
+          <div v-show="mode === 'overdue' || !isCollapsed('__standalone')" class="tk-side-list">
             <div v-for="t in poolTasks" :key="t.guid" class="tk-side-item"
-                 :class="{ dragging: dragGuid === t.guid }"
-                 :title="dragHint(t)" draggable="true"
+                 :class="{ dragging: dragGuid === t.guid, 'is-overdue': mode === 'overdue' }"
+                 v-tooltip="dragTooltip(t)" draggable="true"
                  @dragstart="$emit('drag-start', t, $event)"
                  @dragend="$emit('drag-end')"
                  @click="$emit('open-task', t, $event)">
               <i class="tk-check" :class="[{ done: t.completed }, statusIcon(t)]" ></i>
-              <span class="tk-side-sum" v-html="richSummary(t)" @click="$emit('rich-click', $event)"></span>
+              <template v-if="mode === 'overdue'">
+                <div class="tk-side-item-left">
+                  <span class="tk-side-sum" v-html="richSummaryNoTags(t)" @click="$emit('rich-click', $event)"></span>
+                  <span v-if="taskTags(t).length" class="tk-side-tags">
+                    <span v-for="tag in taskTags(t)" :key="tag" class="tk-tag" :style="tagChipStyle(tag)">#{{ tag }}</span>
+                  </span>
+                </div>
+                <div v-if="t.dueAt" class="tk-side-item-right">
+                  <span class="tk-side-date">{{ dateText(t) }}</span>
+                  <span v-if="timeText(t)" class="tk-side-time">{{ timeText(t) }}</span>
+                </div>
+              </template>
+              <template v-else>
+                <span class="tk-side-sum" v-html="richSummary(t)" @click="$emit('rich-click', $event)"></span>
+              </template>
             </div>
           </div>
         </section>
@@ -52,7 +69,7 @@
               <div v-show="!isCollapsed(gk(f, g))" class="tk-side-list">
                 <div v-for="t in g.tasks" :key="t.guid" class="tk-side-item"
                      :class="{ dragging: dragGuid === t.guid }"
-                     :title="dragHint(t)" draggable="true"
+                     v-tooltip="dragTooltip(t)" draggable="true"
                      @dragstart="$emit('drag-start', t, $event)"
                      @dragend="$emit('drag-end')"
                      @click="$emit('open-task', t, $event)">
@@ -75,7 +92,10 @@
 //   - 清单文件：每个清单按文件名成块（含待办数量），文件内再按 ### 标题分组（含每组数量）。
 // 每一类（独立事项 / 清单文件 / 分组）标题可点击折叠；折叠状态仅本次视图存活（切换视图会重置）。
 // 任务池与清单列表由父级经 props 下发；勾选 / 打开 / 拖拽等交互经事件交还父级。
-import { statusIcon, renderInlineHtml, plainInline } from '../composables/tasks-logic.js';
+import {
+  statusIcon, renderInlineHtml, plainInline, richSummaryNoTags,
+  splitSummary, tagChipStyle, dateText, timeText
+} from '../composables/tasks-logic.js';
 import { Tasks } from '../composables/useTasks.js';
 
 export default {
@@ -90,9 +110,11 @@ export default {
     // 正在拖拽的任务 guid（高亮用）
     dragGuid: { type: String, default: '' },
     // 正在拖拽的任务对象（落点清日期用）
-    dragTask: { type: Object, default: null }
+    dragTask: { type: Object, default: null },
+    // pool=无日期待办池；overdue=直接展示传入的已过期任务（日程视图页面内嵌待办池）
+    mode: { type: String, default: 'pool' }
   },
-  emits: ['toggle-panel', 'open-task', 'drag-start', 'drag-end', 'rich-click', 'saved', 'error'],
+  emits: ['toggle-panel', 'open-task', 'drag-start', 'drag-end', 'rich-click', 'saved', 'error', 'postpone-all'],
   // 注册进宿主的侧栏注册表：任务落盘后宿主经 refreshIfVisible 广播刷新缓存。
   // 本组件实例分布在 WeekDayView / TaskMonthView 内，父级 $refs 直达不可靠，故走 provide/inject。
   // plugin 由根 vueApp provide，用于读取收件箱文件路径（独立事项来源说明）。
@@ -114,6 +136,7 @@ export default {
     // 独立事项：任务池内无日期、未完成且未取消的项（即收件箱文件中的待办）；
     // 仅显示顶层任务，排除子任务（子任务 indent > 0，随父任务一起管理）
     poolTasks() {
+      if (this.mode === 'overdue') return this.tasks.filter((t) => !t.completed && !t.cancelled);
       return this.tasks.filter((t) => !t.dueAt && !t.completed && !t.cancelled && !(t.indent > 0));
     },
     // 是否还有任何待办（控制空态显隐）
@@ -168,6 +191,7 @@ export default {
     byDue(a, b) { return (a.dueAt || Infinity) - (b.dueAt || Infinity); },
     // 首次懒加载清单无日期任务（按清单文件 → ### 标题 分组，仅保留无日期待办）
     loadClNoDate() {
+      if (this.mode === 'overdue') { this.clLoaded = true; this.clFiles = []; return; }
       if (this.clLoaded) return;
       this.clLoaded = true;
       this.readClNoDate();
@@ -176,6 +200,7 @@ export default {
     async refreshClNoDate() { await this.readClNoDate(); },
     // 面板可见或已加载过缓存时刷新（供宿主在任务落盘后广播调用）
     refreshIfVisible() {
+      if (this.mode === 'overdue') return;
       if (this.open) this.refreshClNoDate();
       else if (this.clLoaded) this.refreshClNoDate();
     },
@@ -198,10 +223,14 @@ export default {
         this.clFiles = files;
       } catch (e) { /* 加载失败不影响其余功能 */ }
     },
-    // 拖拽提示：纯标题 +「可拖动改期」说明
-    dragHint(t) {
-      return this.$t('app.dragHintFull', { title: plainInline(t.summary) });
-    },
+    // Obsidian tooltip：只显示任务标题，不拼接拖拽提示
+    dragTooltip(t) { return plainInline(t && t.summary); },
+    // 逾期列表：标题/标签分行，日期/时间分行；模板不能直接访问模块导入，故在此转一层
+    richSummaryNoTags(t) { return richSummaryNoTags(t); },
+    taskTags(t) { return splitSummary(t && t.summary).tags || []; },
+    tagChipStyle(name) { return tagChipStyle(name); },
+    dateText(t) { return dateText(t); },
+    timeText(t) { return timeText(t); },
     // 标题渲染：把 [文本](链接) 与 #标签 解析为可点击链接 / 样式化标签
     richSummary(t) {
       return renderInlineHtml(t && t.summary);
