@@ -80,12 +80,16 @@
     <!-- 任务块右键菜单（单例，teleport 到 body；日/周/月/日程/清单 共用） -->
     <task-context-menu />
 
+    <!-- 搜索浮层：由菜单搜索图标唤起，面板内居中悬浮，不打开新页面 -->
+    <task-search-overlay v-if="searchOpen" :tasks="tasks" :plugin="plugin"
+                         @close="searchOpen = false" @toggle="toggle" @open-file="searchOpenFile" />
+
     <!-- 底部悬浮胶囊视图切换（日/周/月/日程/清单/全部）；
          vertical 菜单样式下则为左侧固定可展开/收起菜单 -->
     <view-pill :view="view" :vertical="verticalMenu" :rail-collapsed="proRailCollapsed" :plugin="plugin"
                :menu-items="menuItems"
                @switch-view="switchView" @update:rail-collapsed="v => proRailCollapsed = v"
-               @reorder-menu="reorderMenu" />
+               @reorder-menu="reorderMenu" @open-search="openSearch" />
 
     <!-- 编辑器与完成日历改用 Obsidian 原生 Modal 外壳（Vue-in-Modal 桥），不再内嵌页面 -->
   </div>
@@ -121,6 +125,7 @@ import AgendaMiniCalendar from '../components/tasks/AgendaMiniCalendar.vue';
 import TaskListView from '../components/tasks/TaskListView.vue';
 import FourQuadrantView from '../components/tasks/FourQuadrantView.vue';
 import TaskContextMenu from '../components/tasks/TaskContextMenu.vue';
+import TaskSearchOverlay from '../components/tasks/TaskSearchOverlay.vue';
 import ViewPill from '../components/ViewPill.vue';
 import { ConfirmModal } from '../ui/modals.js';
 import { getTaskViewPref, setTaskViewPref, getClMainViewPref, setClMainViewPref } from '../composables/viewPrefs.js';
@@ -135,7 +140,7 @@ export default {
   name: 'TasksApp',
   components: {
     TaskRow, ChecklistView, FourQuadrantView,
-    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, TodoSidePanel, WeekDayView, TaskContextMenu, ViewPill
+    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, TodoSidePanel, WeekDayView, TaskContextMenu, TaskSearchOverlay, ViewPill
   },
   setup() {
     // 列表视图状态域（筛选 / 清单 / 分桶 / 顺延）抽离至 useListState；
@@ -158,6 +163,8 @@ export default {
     return {
       loading: false,
       error: '',
+      // 搜索浮层开关（菜单搜索图标唤起；不切视图、不打开新页面）
+      searchOpen: false,
       // 菜单折叠态（菜单样式走设置项，经响应式 settings 即时生效）
       proRailCollapsed: railCollapsed,
       tasks: [],
@@ -613,6 +620,13 @@ export default {
     async openTask(t) {
       await openTaskInFile(this.plugin, t);
     },
+    // /search 命令与菜单搜索图标共用的入口
+    openSearch() { this.searchOpen = true; },
+    // 搜索结果「打开文件」：先收起浮层，露出目标笔记再跳转
+    searchOpenFile(t) {
+      this.searchOpen = false;
+      this.openTask(t);
+    },
     // 任务块右键：打开统一右键菜单（日/周/月/日程/清单 共用）
     openCtx(t, e) { openCtxMenu(t, e, {}); },
     // 右键菜单「删除任务」：原生确认弹窗（危险操作）→ API 删除 → 重载并刷新待办侧栏
@@ -805,6 +819,7 @@ export default {
       try {
         await Tasks.toggleComplete(t.guid, done);
         t.completed = done; t.completedAt = done ? Date.now() : null;
+        if (done) { t.cancelled = false; t.cancelledAt = null; } // 与 API 一致：完成视为恢复，清除取消态
         this.maybeRefreshNoDate();
       } catch (e) { this.error = this.$t('app.opFail') + (e && e.message || e); }
     },

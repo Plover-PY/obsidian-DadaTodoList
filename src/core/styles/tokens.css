@@ -17,8 +17,10 @@
    ============================================================ */
 .task-app,
 .mylife-vue-modal,
-/* 右键菜单挂到 <body>（在 .task-app 之外），需在此声明令牌，否则 var(--paper)/--gold 等解析不到 */
-.tk-ctx {
+/* 挂在 <body> 下的浮层（右键菜单 / 搜索浮层）在 .task-app 之外，需在此声明令牌，
+   否则 var(--paper)/--gold/--done-color 等解析不到 */
+.tk-ctx,
+.tk-sr-mask {
   --gold: var(--interactive-accent);
   --gold-soft: var(--interactive-accent-hover);
   --gold-bg: var(--background-modifier-hover);

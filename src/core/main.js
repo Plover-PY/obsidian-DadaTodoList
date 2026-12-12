@@ -129,6 +129,13 @@ export default class DadaTodoPlugin extends Plugin {
       }
     });
 
+    // 搜索任务：确保面板打开后，让该面板的 TasksApp 唤起搜索浮层
+    this.addCommand({
+      id: 'search',
+      name: t('app.searchTasks'),
+      callback: () => this.openSearch()
+    });
+
     this.addSettingTab(new DadaTodoSettingTab(this.app, this));
 
     console.log('[DadaTodo] 插件已加载');
@@ -297,6 +304,17 @@ export default class DadaTodoPlugin extends Plugin {
     await this.saveSettings();
     setTagColors(next);
     this.reloadOpenViews();
+  }
+
+  /** 命令面板「搜索任务」：面板未开则按设置打开，再让当前面板显示搜索浮层 */
+  async openSearch() {
+    await this.activateView();
+    const leaves = this.app.workspace.getLeavesOfType(this.viewType);
+    if (!leaves.length) return;
+    const active = this.app.workspace.activeLeaf;
+    const leaf = leaves.includes(active) ? active : leaves[0];
+    const root = leaf.view && leaf.view.vueRoot;
+    if (root && typeof root.openSearch === 'function') root.openSearch();
   }
 
   // 数据相关设置（每日笔记加载范围 / 收件箱路径）变更后调用：

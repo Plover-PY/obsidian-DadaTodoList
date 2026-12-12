@@ -7,9 +7,13 @@
     <transition name="tk-pill">
       <div class="tk-module-h tk-capsule" v-if="!collapsed" key="h">
         <div class="tk-module-h-items">
+          <button class="tk-viewpill-item tk-viewpill-search" type="button"
+                  v-tooltip="{ text: $t('app.search'), placement: 'top' }" @click="$emit('open-search')">
+            <i class="la la-search vp-ico"></i>
+          </button>
           <button v-for="v in flatItems" :key="v.key" type="button" draggable="true"
                   class="tk-viewpill-item" :class="{ on: view === v.key, 'menu-drag-over': menuDragOverKey === v.key }"
-                  :title="$t(v.labelKey)"
+                  v-tooltip="{ text: $t(v.labelKey), placement: 'top' }"
                   @click="$emit('switch-view', v.key)"
                   @dragstart="onMenuDragStart(v.key, $event)" @dragover="onMenuDragOver(v.key, $event)"
                   @dragleave="onMenuDragLeave(v.key)" @drop="onMenuDrop(v.key, $event)" @dragend="onMenuDragEnd">
@@ -17,12 +21,12 @@
           </button>
           <span class="tk-pill-sep"></span>
           <button class="tk-viewpill-item tk-viewpill-settings" type="button"
-                  :title="$t('app.settings')" @click="openSettings">
+                  v-tooltip="{ text: $t('app.settings'), placement: 'top' }" @click="openSettings">
             <i class="la la-cog vp-ico"></i><span class="vp-label">{{ $t('app.settings') }}</span>
           </button>
         </div>
         <button class="tk-viewpill-toggle" type="button"
-                :title="$t('app.collapseViews')" @click="toggleCollapsed">
+                v-tooltip="{ text: $t('app.collapseViews'), placement: 'top' }" @click="toggleCollapsed">
           <i class="la la-exchange-alt"></i>
         </button>
       </div>
@@ -33,22 +37,26 @@
       <div class="tk-module-v" v-if="collapsed" key="v">
         <div class="tk-module-v-pill tk-capsule">
           <button class="tk-viewpill-toggle" type="button"
-                  :title="$t('app.expandViews')" @click="toggleCollapsed">
+                  v-tooltip="{ text: $t('app.expandViews'), placement: 'left' }" @click="toggleCollapsed">
             <i class="la la-exchange-alt"></i>
           </button>
         </div>
         <div class="tk-pill-v">
           <div class="tk-pill-v-inner">
+            <button class="tk-viewpill-item tk-viewpill-search" type="button"
+                    v-tooltip="{ text: $t('app.search'), placement: 'left' }" @click="$emit('open-search')">
+              <i class="la la-search vp-ico"></i>
+            </button>
             <button v-for="v in flatItems" :key="v.key" type="button" draggable="true"
                     class="tk-viewpill-item" :class="{ on: view === v.key, 'menu-drag-over': menuDragOverKey === v.key }"
-                    :title="$t(v.labelKey)"
+                    v-tooltip="{ text: $t(v.labelKey), placement: 'left' }"
                     @click="$emit('switch-view', v.key)"
                     @dragstart="onMenuDragStart(v.key, $event)" @dragover="onMenuDragOver(v.key, $event)"
                     @dragleave="onMenuDragLeave(v.key)" @drop="onMenuDrop(v.key, $event)" @dragend="onMenuDragEnd">
               <i :class="v.icon" class="vp-ico"></i><span class="vp-label">{{ $t(v.labelKey) }}</span>
             </button>
             <button class="tk-viewpill-item tk-viewpill-settings" type="button"
-                    :title="$t('app.settings')" @click="openSettings">
+                    v-tooltip="{ text: $t('app.settings'), placement: 'left' }" @click="openSettings">
               <i class="la la-cog vp-ico"></i><span class="vp-label">{{ $t('app.settings') }}</span>
             </button>
           </div>
@@ -63,6 +71,11 @@
        故 top:0;bottom:0 才能铺满左侧；收起=仅图标竖栏，展开=图标+文字面板。 -->
   <div v-else class="tk-pro-rail" :class="{ collapsed: railCollapsed }">
     <div class="tk-pro-rail-items">
+      <button class="tk-pro-rail-item tk-viewpill-search" type="button"
+              v-tooltip="{ text: $t('app.search'), placement: 'right' }"
+              @click="$emit('open-search')">
+        <i class="la la-search vp-ico"></i>
+      </button>
       <template v-for="(g, gi) in groups" :key="gi">
         <div v-if="gi > 0" class="tk-pro-rail-sep"></div>
         <div v-if="g.label" class="tk-pro-rail-group-h">{{ $t(g.label) }}</div>
@@ -114,7 +127,7 @@ export default {
     // 缺省（未传或为空）回退为全部视图按默认顺序
     menuItems: { type: Array, default: null }
   },
-  emits: ['switch-view', 'update:rail-collapsed', 'reorder-menu'],
+  emits: ['switch-view', 'update:rail-collapsed', 'reorder-menu', 'open-search'],
   data() {
     return {
       // 内部折叠态（竖向菜单收起 / 展开）
@@ -250,6 +263,15 @@ export default {
 .tk-pill-v-leave-active {
   transition: opacity .3s ease, transform .32s cubic-bezier(.4, 0, .2, 1);
 }
+/* 过渡期间关闭毛玻璃：backdrop-filter 需逐帧重新采样背景，叠加 transform 会明显掉帧；
+   动画结束后自动恢复原有模糊外观（.tk-capsule 上的规则）。 */
+.tk-pill-enter-active,
+.tk-pill-leave-active,
+.tk-pill-v-enter-active .tk-capsule,
+.tk-pill-v-leave-active .tk-capsule {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 .tk-pill-leave-to,
 .tk-pill-enter-from {
   opacity: 0;
@@ -285,25 +307,25 @@ export default {
    保证横竖两个切换钮的外观/尺寸一致。 */
 .tk-module-v-pill { justify-content: center; }
 
-/* 竖排菜单：独立面板，仅 hover 时高度(0fr→1fr) + 宽度展开（暂沿用，不动） */
+/* 竖排菜单：hover 时仅用 opacity + transform 展开。
+   原先动画 grid-template-rows / max-width 会逐帧触发布局，叠加毛玻璃重绘导致明显卡顿；
+   现在只走合成层动画，面板在隐藏时占位不影响底部圆钮（容器 bottom 锚定）。 */
 .tk-pill-v {
-  display: grid;
-  grid-template-rows: 0fr;
-  max-width: 0;
+  display: block;
+  width: max-content;
+  max-width: 1000px;
   opacity: 0;
+  transform: translateY(8px) scale(.96);
+  transform-origin: bottom right;
   overflow: hidden;
   pointer-events: none;
   margin-bottom: 6px;            /* 与下方圆钮面板留间隙，显出「分开」 */
-  background: var(--panel);            /* 兜底 */
-  background: var(--tk-pill-bg);
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: var(--tk-pill-shadow);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  transition: grid-template-rows .32s cubic-bezier(.4, 0, .2, 1),
-              max-width .32s cubic-bezier(.4, 0, .2, 1),
-              opacity .22s ease;
+  will-change: opacity, transform;
+  transition: opacity .18s ease, transform .22s cubic-bezier(.4, 0, .2, 1);
 }
 .tk-pill-v-inner {
   display: flex;
@@ -314,11 +336,10 @@ export default {
   overflow: hidden;
   padding: 6px;
 }
-.tk-pill-v .tk-viewpill-item { justify-content: flex-start; width: 100%; padding: 8px 12px; }
+.tk-pill-v .tk-viewpill-item { justify-content: center; width: 100%; padding: 8px 12px; }
 .tk-module-v:hover .tk-pill-v {
-  grid-template-rows: 1fr;
-  max-width: 1000px;
   opacity: 1;
+  transform: translateY(0) scale(1);
   pointer-events: auto;
 }
 
@@ -341,6 +362,19 @@ export default {
   transition: background .15s ease, color .15s ease;
 }
 .tk-viewpill-item .vp-ico { font-size: 16px; width: 18px; text-align: center; flex: none; }
+/* 底部菜单仅展示图标：名称由 Obsidian 自带 tooltip 在 hover 时显示；左侧竖栏不受此规则影响 */
+.tk-viewpill .vp-label { display: none; }
+/* 底部菜单图标按钮锁成正圆：主题给 button 的 padding/min-width 会把固定尺寸撑成椭圆，
+   必须 padding:0 + box-sizing:border-box + min/max 宽高全套锁死（折叠竖排列表同款）。 */
+.tk-viewpill .tk-viewpill-item {
+  box-sizing: border-box;
+  width: 34px; height: 34px;
+  min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
 .tk-viewpill-item:not(.on):hover { background: var(--gold-bg); color: var(--ink); }
 /* 当前视图：淡金底 + 金字（弱化实心金块的突兀感，仅以颜色/字重区分，不抢眼） */
 .tk-viewpill-item.on { background: var(--gold-bg); color: var(--gold); font-weight: 700; }
@@ -352,23 +386,21 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   width: 34px;
   height: 34px;
+  min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px;
+  padding: 0;
+  border-radius: 50%;
   flex: none;
   border: none;
   background: transparent;
   color: var(--text-normal);
-  border-radius: 999px;
   cursor: pointer;
   transition: background .15s ease, color .15s ease;
 }
 .tk-viewpill-toggle:hover { background: var(--gold-bg); color: var(--ink); }
 
-/* 面板宽 ≤ 768px：仅图标，文字隐藏（tooltip 由 title 提供） */
-@container (max-width: 768px) {
-  .tk-viewpill-item { padding: 8px 11px; }
-  .tk-viewpill-item .vp-label { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   .tk-module-h, .tk-pill-v, .tk-viewpill-item, .tk-viewpill-toggle,
   .tk-pill-enter-active, .tk-pill-leave-active,
@@ -436,6 +468,9 @@ export default {
 /* 设置按钮：底部动作组最下方；分隔线已上移到折叠按钮，此处仅保留与折叠按钮的间距 */
 .tk-pro-rail-settings { margin-top: 8px; border-radius: 0; }
 .tk-pro-rail.collapsed .tk-pro-rail-settings { margin-top: 8px; }
+
+/* 搜索入口：仅图标，三处菜单布局统一居中（不参与视图拖拽排序） */
+.tk-viewpill-search { justify-content: center; gap: 0; }
 
 /* 横向胶囊中设置按钮与视图项之间的竖向分隔线 */
 .tk-pill-sep { width: 1px; align-self: stretch; background: var(--line); margin: 6px 4px; flex: none; }
