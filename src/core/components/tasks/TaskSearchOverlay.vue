@@ -3,11 +3,11 @@
        .task-app 的 container-type 会让内部的 fixed 相对容器，必须脱离它。 -->
   <Teleport to="body">
   <div class="tk-sr-mask" @click.self="$emit('close')">
-    <div class="tk-sr-panel" role="dialog" aria-modal="true" aria-labelledby="tk-sr-title">
+    <div ref="panel" class="tk-sr-panel" :style="panelStyle" role="dialog" aria-modal="true" aria-labelledby="tk-sr-title">
       <!-- 用隐藏标题提供无障碍名称：Obsidian 会把 aria-label 当作全局 hover tooltip（默认在下方），
            面板上直接写 aria-label 会让 hover 搜索框也弹出「搜索任务」提示。 -->
       <span id="tk-sr-title" class="tk-sr-sr-only">{{ $t('app.searchTasks') }}</span>
-      <div class="tk-sr-head">
+      <div ref="head" class="tk-sr-head">
         <i class="la la-search tk-sr-head-ico"></i>
         <input ref="input" v-model="query" class="tk-sr-input" type="text"
                :placeholder="$t('app.searchPlaceholder')" autocomplete="off" spellcheck="false" />
@@ -16,36 +16,38 @@
         </button>
       </div>
 
-      <div class="tk-sr-results">
-        <div v-if="!query.trim()" class="tk-sr-hint">{{ $t('app.searchHint') }}</div>
-        <template v-else>
-          <div v-if="!rows.length" class="tk-sr-hint">{{ $t('app.searchNoResult') }}</div>
-          <template v-for="group in groups" :key="group.key">
-            <div v-if="group.rows.length" class="tk-sr-group-h">{{ $t(group.labelKey) }}</div>
-            <transition-group v-if="group.rows.length" name="tk-sr" tag="div" class="tk-sr-list" appear>
-              <div v-for="row in group.rows" :key="row.task.guid" class="tk-sr-row" :class="{ done: row.task.completed || row.task.cancelled }">
-                <button class="tk-sr-check" :class="statusIcon(row.task)" type="button"
-                        v-tooltip="row.task.completed ? $t('app.markUndone') : $t('app.markDone')"
-                        @click="$emit('toggle', row.task)"></button>
-                <div class="tk-sr-main">
-                  <div class="tk-sr-title" v-html="row.titleHtml" @click="onRichClick"></div>
-                  <div v-if="row.descHtml" class="tk-sr-desc" v-html="row.descHtml"></div>
-                  <div class="tk-sr-meta">
-                    <span v-if="when(row.task)" class="tk-sr-when">{{ when(row.task) }}</span>
-                    <span v-for="tag in row.tags" :key="tag.name" class="tk-sr-tag" :style="tagChipStyle(tag.name)" v-html="tag.html"></span>
-                  </div>
+      <div ref="results" class="tk-sr-results">
+        <!-- 空状态提示与结果行统一渲染；面板按列表实测高度平滑伸缩，行本身不做进出动画 -->
+        <div ref="list" class="tk-sr-list">
+          <div v-for="item in displayItems" :key="item.key"
+               :class="item.kind === 'hint' ? 'tk-sr-hint'
+                    : (item.kind === 'header' ? 'tk-sr-group-h'
+                    : ['tk-sr-row', { done: item.task.completed || item.task.cancelled, 'is-pending': isPending(item.task) }])">
+            <template v-if="item.kind === 'hint'">{{ $t(item.labelKey) }}</template>
+            <template v-else-if="item.kind === 'header'">{{ $t(item.labelKey) }}</template>
+            <template v-else>
+              <button class="tk-sr-check" type="button"
+                      :class="[displayIcon(item.task), { 'is-pending': isPending(item.task) }]"
+                      v-tooltip="displayDone(item.task) ? $t('app.markUndone') : $t('app.markDone')"
+                      @click="requestToggle(item.task)"></button>
+              <div class="tk-sr-main">
+                <div class="tk-sr-title" v-html="item.titleHtml" @click="onRichClick"></div>
+                <div v-if="item.descHtml" class="tk-sr-desc" v-html="item.descHtml"></div>
+                <div class="tk-sr-meta">
+                  <span v-if="when(item.task)" class="tk-sr-when">{{ when(item.task) }}</span>
+                  <span v-for="tag in item.tags" :key="tag.name" class="tk-sr-tag" :style="tagChipStyle(tag.name)" v-html="tag.html"></span>
                 </div>
-                <button class="tk-sr-open" type="button" v-tooltip="$t('app.ctxOpenFile')"
-                        @click="$emit('open-file', row.task)">
-                  <i class="la la-external-link-alt"></i>
-                </button>
               </div>
-            </transition-group>
-          </template>
-        </template>
+              <button class="tk-sr-open" type="button" v-tooltip="$t('app.ctxOpenFile')"
+                      @click="$emit('open-file', item.task)">
+                <i class="la la-external-link-alt"></i>
+              </button>
+            </template>
+          </div>
+        </div>
       </div>
 
-      <div v-if="results.length" class="tk-sr-foot">
+      <div v-if="results.length" ref="foot" class="tk-sr-foot">
         <span>{{ $t('app.searchCount', { n: results.length }) }}</span>
         <span v-if="truncated" class="tk-sr-limit">{{ $t('app.searchLimit', { n: MAX }) }}</span>
       </div>
@@ -79,7 +81,14 @@ export default {
   },
   emits: ['close', 'toggle', 'open-file'],
   data() {
-    return { query: '', MAX: 100 };
+    return {
+      query: '', MAX: 100,
+      // 面板实测高度：auto 无法做 CSS 过渡，按内容量出像素高度后再过渡
+      panelHeight: null,
+      // 完成动画的过渡态：guid -> 目标完成态。此期间行仍留在原分组，图标先变、播放动画后延时上抛 toggle
+      pendingToggles: {},
+      _toggleTimers: []
+    };
   },
   computed: {
     // 匹配标题 / 子描述 / 标签（标题与标签从 summary 现场解析，剥离 Markdown），
@@ -127,19 +136,86 @@ export default {
         { key: 'todo', labelKey: 'app.searchGroupTodo', rows: todo },
         { key: 'done', labelKey: 'app.searchGroupDone', rows: done }
       ];
+    },
+    // 扁平化成列表子项：分组标题 + 行，key 稳定，完成切换后行能稳定留在原位置再归组
+    flatRows() {
+      const out = [];
+      for (const g of this.groups) {
+        if (!g.rows.length) continue;
+        out.push({ key: 'h-' + g.key, kind: 'header', labelKey: g.labelKey });
+        g.rows.forEach((r, i) => {
+          const t = r.task || {};
+          const id = t.guid || t.path || (t.file && t.file.path) || g.key + '-' + i;
+          out.push(Object.assign({ kind: 'row', key: 'row-' + id }, r));
+        });
+      }
+      return out;
+    },
+    // 空状态提示与结果行统一渲染；面板高度会按列表实测高度平滑伸缩
+    displayItems() {
+      if (!this.query.trim()) {
+        return [{ key: 'hint-empty', kind: 'hint', labelKey: 'app.searchHint' }];
+      }
+      if (!this.rows.length) {
+        return [{ key: 'hint-noresult', kind: 'hint', labelKey: 'app.searchNoResult' }];
+      }
+      return this.flatRows;
+    },
+    panelStyle() {
+      return this.panelHeight == null ? {} : { height: this.panelHeight + 'px' };
     }
+  },
+  watch: {
+    // 输入/删除文字导致空提示与结果行互换后，下一次 DOM 更新完立即重新量面板高度
+    displayItems() { this.$nextTick(this.updatePanelHeight); }
   },
   mounted() {
     window.addEventListener('keydown', this.onKeydown);
-    this.$nextTick(() => { if (this.$refs.input) this.$refs.input.focus(); });
+    window.addEventListener('resize', this.updatePanelHeight);
+    this.$nextTick(() => {
+      if (this.$refs.input) this.$refs.input.focus();
+      this.updatePanelHeight();
+    });
   },
   beforeUnmount() {
     window.removeEventListener('keydown', this.onKeydown);
+    window.removeEventListener('resize', this.updatePanelHeight);
+    for (const id of this._toggleTimers) clearTimeout(id);
+    this._toggleTimers = [];
   },
   methods: {
     statusIcon(t) { return statusIcon(t); },
     richSummaryNoTags(t) { return richSummaryNoTags(t); },
     tagChipStyle(tag) { return tagChipStyle(tag); },
+    isPending(t) { return !!(t && this.pendingToggles[t.guid] !== undefined); },
+    // 动画期间用「目标完成态」显示图标与 tooltip（行本身先留在原位）
+    displayDone(t) {
+      const p = t && this.pendingToggles[t.guid];
+      return p === undefined ? !!(t && (t.completed || t.cancelled)) : !!p;
+    },
+    displayIcon(t) {
+      if (this.isPending(t)) return this.pendingToggles[t.guid] ? 'la la-check-circle-o' : 'la la-circle-o';
+      return statusIcon(t);
+    },
+    // 完成按钮：先切图标 + 播放弹跳动画 → 停留 0.5s → 再上抛 toggle 让行移动到另一分组
+    requestToggle(t) {
+      if (!t || this.isPending(t)) return;
+      const target = !(t.completed || t.cancelled);
+      this.pendingToggles = Object.assign({}, this.pendingToggles, { [t.guid]: target });
+      const id = setTimeout(() => {
+        this.$emit('toggle', t);
+        // 父级写盘是异步的：再延后一点清过渡态，避免写盘完成前图标短暂跳回旧状态
+        const clearId = setTimeout(() => {
+          const next = Object.assign({}, this.pendingToggles);
+          delete next[t.guid];
+          this.pendingToggles = next;
+          this._toggleTimers = this._toggleTimers.filter((x) => x !== clearId);
+        }, 400);
+        this._toggleTimers.push(clearId);
+        this._toggleTimers = this._toggleTimers.filter((x) => x !== id);
+      }, 500);
+      this._toggleTimers.push(id);
+    },
     // 纯文本字段：转义后把命中片段包进 <mark>
     markText(text, q) {
       const raw = String(text == null ? '' : text);
@@ -194,6 +270,20 @@ export default {
       return d;
     },
     onRichClick(e) { handleInlineLinkClick(e, this.plugin); },
+    // 量出「头部 + 列表实际内容 + 结果区上下内边距 + 底部 + 面板边框」，封顶到与 CSS max-height 一致。
+    // 不能量 results.scrollHeight：它包含结果区当前可视高度，内容变少时会把旧面板高度算进去，导致收缩不回去。
+    updatePanelHeight() {
+      const head = this.$refs.head;
+      const results = this.$refs.results;
+      const list = this.$refs.list;
+      if (!head || !results || !list) return;
+      const foot = this.$refs.foot;
+      const style = window.getComputedStyle(results);
+      const padV = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      const max = Math.min(560, window.innerHeight * 0.72);
+      const natural = head.offsetHeight + list.offsetHeight + padV + (foot ? foot.offsetHeight : 0) + 2;
+      this.panelHeight = Math.min(natural, max);
+    },
     onKeydown(e) { if (e.key === 'Escape') this.$emit('close'); }
   }
 };
@@ -206,7 +296,8 @@ export default {
   inset: 0;
   z-index: 9999;
   display: flex;
-  align-items: center;
+  /* 固定在窗口靠上：面板向下展开，高度变化不会把搜索框往上顶 */
+  align-items: flex-start;
   justify-content: center;
   padding: 16px;
   box-sizing: border-box;
@@ -216,7 +307,11 @@ export default {
 }
 .tk-sr-panel {
   width: min(620px, 100%);
-  max-height: min(560px, 86%);
+  box-sizing: border-box;
+  margin-top: min(14vh, 120px);   /* 搜索框固定从窗口上方这一位置展开 */
+  max-height: min(560px, 72vh);
+  /* 高度用 JS 量出的像素值驱动，空提示 ↔ 结果行切换时面板不再瞬跳 */
+  transition: height .26s cubic-bezier(.2, .8, .2, 1);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -285,6 +380,14 @@ export default {
   color: var(--text-faint); font-size: 17px; line-height: 1;
 }
 .tk-sr-check:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+/* 完成动画：图标先切成目标态，弹跳一下，再停留 0.5s 由列表移动到另一分组 */
+.tk-sr-check.is-pending { animation: tk-sr-check-pop .42s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes tk-sr-check-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  70% { transform: scale(.88); }
+  100% { transform: scale(1); }
+}
 .tk-sr-check.la-check-circle-o { color: var(--text-success); }
 .tk-sr-check.la-minus-circle { color: var(--text-error); }
 .tk-sr-open {
@@ -313,14 +416,8 @@ export default {
   transition: background .12s ease;
 }
 .tk-sr-row:hover { background: var(--background-modifier-hover); }
+.tk-sr-row.is-pending { background: var(--gold-bg); }
 .tk-sr-row.done { color: var(--done-color); opacity: var(--done-opacity); }
-/* 结果列表过渡：新增行淡入上滑、顺序变化平滑移动；离开只淡出，避免列表高度跳动。
-   必须放在 .tk-sr-row 之后：两者同为单类选择器，其 transition 会覆盖这里的设置。 */
-.tk-sr-enter-active { transition: opacity .22s ease, transform .22s cubic-bezier(.2, .8, .2, 1); }
-.tk-sr-leave-active { transition: opacity .15s ease; }
-.tk-sr-move { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
-.tk-sr-enter-from { opacity: 0; transform: translateY(8px); }
-.tk-sr-leave-to { opacity: 0; }
 .tk-sr-main { flex: 1 1 auto; min-width: 0; }
 .tk-sr-title { font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
 /* 命中关键词：v-html 插入的节点不带 scoped 属性，必须用 :deep 穿透；
@@ -359,7 +456,7 @@ export default {
   color: var(--text-faint);
 }
 @media (prefers-reduced-motion: reduce) {
-  .tk-sr-close, .tk-sr-check, .tk-sr-open, .tk-sr-row,
-  .tk-sr-enter-active, .tk-sr-leave-active, .tk-sr-move { transition: none !important; }
+  .tk-sr-panel, .tk-sr-close, .tk-sr-check, .tk-sr-open, .tk-sr-row { transition: none !important; }
+  .tk-sr-check.is-pending { animation: none !important; }
 }
 </style>
