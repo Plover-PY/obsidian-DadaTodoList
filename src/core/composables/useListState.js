@@ -306,14 +306,11 @@ export function useListState({ tasks, checklists, view, plugin, setError, reload
         // 每移动一条，源文件行号都会漂移，guid 中的旧行号可能失配；
         // 传 expectSummary / expectCompleted 让数据层按内容「唯一匹配」兜底重新定位
         const patch = { dueAllDay: !!t.dueAllDay, expectSummary: t.summary, expectCompleted: !!t.completed };
-        if (/^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
-          // 日记文件：开始/结束都置为今天 → updateTask 跨文件移动到当天日记，并因 cs===cd 剥离 📅 结束标记
-          patch.startAt = at;
-          patch.dueAt = at;
-        } else {
-          // 非日记文件：只改 📅
-          patch.dueAt = at;
-        }
+        // 开始/结束都置为今天：
+        // - 日记文件：updateTask 跨文件移动到当天日记，并因 cs===cd 剥离 📅 结束标记
+        // - 清单 / 收件箱：同步更新 startAt，避免 cs 停留在原过期日导致被误判为跨日任务（与 TasksApp.onDrop 一致）
+        patch.startAt = at;
+        patch.dueAt = at;
         await Tasks.updateTask(t.guid, patch);
       }
       await reloadTasks();

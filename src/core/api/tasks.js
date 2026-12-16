@@ -852,9 +852,9 @@ export async function updateTask(guid, patch) {
       : (node.timeEnd ? dateToMs(cd || cs, node.timeEnd) : null);
     const endTime = (p.dueAllDay || !endMs) ? '' : (Number.isFinite(endMs) ? msToTime(endMs) : '');
     if (isList || g.dateKey === INBOX_KEY) {
-      // 清单 / 收件箱：日期仅行内 📅/🛫，文件位置不变（顺延时也只改 📅，不迁移）
+      // 清单 / 收件箱：日期仅行内 📅/🛫，文件位置不变（仅真正跨日 cs < cd 时保留 🛫，单日任务不写冗余 🛫）
       node.due = cd || '';
-      node.start = cs || '';
+      node.start = (cs && cd && cs < cd) ? cs : '';
       node.time = p.dueAllDay ? '' : (p.dueAt != null ? msToTime(Number(p.dueAt)) : node.time);
       node.timeEnd = endTime;
     } else if (!cd) {
