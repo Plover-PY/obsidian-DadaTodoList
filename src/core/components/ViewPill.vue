@@ -474,4 +474,44 @@ export default {
 
 /* 横向胶囊中设置按钮与视图项之间的竖向分隔线 */
 .tk-pill-sep { width: 1px; align-self: stretch; background: var(--line); margin: 6px 4px; flex: none; }
+
+/* ===== 手机端（Obsidian body.is-phone）：避让底部原生导航栏并放大触控热区 ===== */
+:global(body.is-phone) .tk-module-h,
+:global(body.is-phone) .tk-module-v {
+  bottom: 64px;
+}
+:global(body.is-phone) .tk-capsule {
+  padding: 5px;
+  max-width: calc(100vw - 12px);
+  gap: 1px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+:global(body.is-phone) .tk-capsule::-webkit-scrollbar {
+  display: none;
+}
+:global(body.is-phone) .tk-module-h-items {
+  gap: 1px;
+}
+:global(body.is-phone) .tk-viewpill .tk-viewpill-item,
+:global(body.is-phone) .tk-viewpill-toggle {
+  flex: 0 0 auto;
+  width: 35px;
+  min-width: 35px;
+  max-width: 35px;
+  height: 42px;
+  min-height: 42px;
+  max-height: 42px;
+  border-radius: 14px;
+}
+:global(body.is-phone) .tk-viewpill-item .vp-ico,
+:global(body.is-phone) .tk-viewpill-toggle i {
+  font-size: 20px;
+  width: 22px;
+  line-height: 1;
+}
+:global(body.is-phone) .tk-pill-sep {
+  margin: 8px 1px;
+}
 </style>

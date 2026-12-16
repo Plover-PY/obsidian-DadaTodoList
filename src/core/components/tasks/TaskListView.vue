@@ -228,4 +228,17 @@ export default {
   .tk-group { margin-bottom: 8px; }
   .tk-bucket { margin: 2px 0 4px; }
 }
+
+/* 手机端：左侧筛选栏改为顶部横向滑动条，把 100% 宽度还给任务列表 */
+body.is-phone .tk-listview .tk-split {
+  flex-direction: column;
+}
+body.is-phone .tk-listview .tk-card {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+body.is-phone .tk-listview .tk-groups {
+  padding: 0 12px 132px;
+}
 </style>

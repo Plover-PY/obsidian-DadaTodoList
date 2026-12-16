@@ -161,4 +161,50 @@ export default {
   .tk-filter-open { display: none; }
   .tk-filter-item .cnt { display: none; }
 }
+
+/* 手机端：筛选栏折叠为顶部单行横向胶囊滑动条 */
+body.is-phone .tk-filters {
+  flex: none;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  max-height: none;
+  border-right: none;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+body.is-phone .tk-filters::-webkit-scrollbar { display: none; }
+body.is-phone .tk-filters .tk-filter-h,
+body.is-phone .tk-filters .tk-tagdot { display: none; }
+body.is-phone .tk-filters > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+body.is-phone .tk-filters .tk-filter-item {
+  flex: none;
+  width: auto;
+  white-space: nowrap;
+  padding: 4px 10px;
+  height: 28px;
+  min-height: 28px;
+  margin-bottom: 0;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--panel-2);
+}
+body.is-phone .tk-filters .tk-filter-item.on {
+  background: var(--gold-bg);
+  color: var(--gold);
+}
 </style>

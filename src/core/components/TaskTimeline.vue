@@ -707,4 +707,7 @@ export default {
 @container (max-width: 480px) {
   .tk-tl-week .tk-tl-time { font-size: 10px; }
 }
+:global(body.is-phone) .tk-tl {
+  padding-bottom: 136px;
+}
 </style>

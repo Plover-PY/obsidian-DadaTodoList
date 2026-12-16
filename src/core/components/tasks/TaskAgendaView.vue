@@ -255,4 +255,6 @@ export default {
   .tk-ag { padding: 6px 0 2px; margin-bottom: 8px; }
   .tk-ag-dayhead { padding: 4px 6px; font-size: 12px; }
 }
+
+body.is-phone .tk-agendaview { padding-bottom: 136px; }
 </style>
