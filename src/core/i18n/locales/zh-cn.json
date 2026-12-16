@@ -187,7 +187,12 @@
     "noLineNo": "任务缺少行号，无法定位",
     "openFileFail": "打开任务所在文件失败：",
     "openLinkFail": "打开链接失败：",
-    "settings": "设置"
+    "settings": "设置",
+    "undoBtn": "撤销",
+    "undoDeleted": "已删除「{{name}}」",
+    "undoCompleted": "已完成「{{name}}」",
+    "undoCancelled": "已取消「{{name}}」",
+    "undoFail": "撤销失败："
   },
   "editor": {
     "editTitle": "编辑任务",

@@ -187,7 +187,12 @@
     "noLineNo": "任務缺少行號，無法定位",
     "openFileFail": "開啟任務所在檔案失敗：",
     "openLinkFail": "開啟連結失敗：",
-    "settings": "設定"
+    "settings": "設定",
+    "undoBtn": "復原",
+    "undoDeleted": "已刪除「{{name}}」",
+    "undoCompleted": "已完成「{{name}}」",
+    "undoCancelled": "已取消「{{name}}」",
+    "undoFail": "復原失敗："
   },
   "editor": {
     "editTitle": "編輯任務",

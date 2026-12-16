@@ -5,8 +5,10 @@ import {
   loadAll, loadChecklists, loadByList, loadByDate, getDetail,
   loadChecklistGroups, collectTags,
   createTask, createChecklistTask, updateTask, deleteTask, toggleTask, setChecklistStatus, createSubtask, listSubtasks,
-  moveChecklistTask
+  moveChecklistTask, onUndoableAction, restoreUndoSnapshot
 } from '../api/tasks.js';
+
+export { onUndoableAction };
 
 // ---------- 纯函数 ----------
 import { getWeekStart } from './tasks-logic.js';
@@ -57,6 +59,7 @@ const api = {
   },
   async updateTask(guid, patch) { return (await unwrap(updateTask(guid, patch))).task; },
   async deleteTask(guid) { await unwrap(deleteTask(guid)); },
+  async restoreUndoSnapshot(snap) { await unwrap(restoreUndoSnapshot(snap)); },
   async toggleComplete(guid, done) { return (await unwrap(toggleTask(guid, done))).task; },
   async setChecklistStatus(guid, status) { return (await unwrap(setChecklistStatus(guid, status))).task; },
   async listSubtasks(parentGuid) { return (await unwrap(listSubtasks(parentGuid))).items || []; },
