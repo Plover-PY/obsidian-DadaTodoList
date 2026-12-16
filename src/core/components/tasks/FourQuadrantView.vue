@@ -261,7 +261,7 @@ export default {
 .tk-q-item .tk-check:hover { color: var(--q-color); opacity: .8; }
 .tk-q-body { flex: 1 1 auto; min-width: 0; }
 /* 标题与 ⏳ 徽标同行（徽标见共享样式 .tk-sched，issue #13） */
-.tk-q-titlerow { display: flex; align-items: baseline; min-width: 0; gap: 2px; }
+.tk-q-titlerow { display: flex; align-items: center; min-width: 0; gap: 4px; }
 .tk-q-titlerow .tk-q-title { flex: 1 1 auto; min-width: 0; }
 /* ⏳ 徽标字号对齐右侧日期/时间小字（.tk-q-date 等 11px） */
 .tk-q-titlerow .tk-sched { font-size: 11px; line-height: 15px; }

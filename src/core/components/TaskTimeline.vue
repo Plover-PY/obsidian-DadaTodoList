@@ -695,6 +695,7 @@ export default {
    故「面板 ≤700」已涵盖「窗口 ≤700」，无需再写 @media（窗口）块。 */
 @container (max-width: 700px) {
   .tk-tl-today-badge { display: none; }
+  .tk-tl-week .tk-tl-dayhead { overflow: hidden; }
   .tk-tl-dh-row2 { flex-direction: column; align-items: flex-start; gap: 1px; }
   /* 仅周视图：隐藏任务前方的圆圈操作区（日视图保留圆圈）；标题换行、行高收紧 */
   .tk-tl-week .tk-tl-aditem .tk-check,
