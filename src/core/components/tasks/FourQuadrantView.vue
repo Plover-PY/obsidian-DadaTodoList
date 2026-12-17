@@ -295,9 +295,11 @@ export default {
 /* 象限内「已完成」子分组标题：用完成色（绿）轻微区分 */
 .tk-grp-done .tk-grp-label { color: var(--c-done); }
 
-/* 超窄屏 / 手机竖屏：改为可纵向滚动的单列堆叠，避免外层 .task-app overflow:hidden 裁切第四象限；
+/* 窄面板 / 手机竖屏：改为可纵向滚动的单列堆叠，避免外层 .task-app overflow:hidden 裁切第四象限；
+   用 @container（面板宽度）而非 @media（窗口宽度），与月视图 / 清单视图等一致——
+   宽窗口里的窄分栏也能触发；
    底部 ::after 占位确保 iOS Safari 下末象限完整滚到悬浮导航胶囊上方 */
-@media (max-width: 560px) {
+@container (max-width: 560px) {
   .tk-matrix {
     display: flex;
     flex-direction: column;
@@ -313,15 +315,12 @@ export default {
     width: 100%;
     pointer-events: none;
   }
+  /* 四行平分一屏（与宽屏 2×2 的 1fr 行为一致）；内容多时靠象限正文内部滚动（.tk-quad-body
+     基础规则 flex:1 1 auto + overflow-y:auto）。min-height 只是兜底下限：屏幕过短四行装不下时
+     总高超出 → 外层 .tk-matrix 滚动，第四象限不会被裁切也不会被导航胶囊遮挡 */
   .tk-quad {
-    flex: 0 0 auto;
-    height: auto;
+    flex: 1 1 0;
     min-height: 112px;
-  }
-  .tk-quad-body {
-    flex: 0 0 auto;
-    max-height: 280px;
-    -webkit-overflow-scrolling: touch;
   }
 }
 :global(body.is-phone) .tk-matrix::after {

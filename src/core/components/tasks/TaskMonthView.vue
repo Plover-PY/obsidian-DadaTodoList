@@ -367,8 +367,9 @@ export default {
   .task-app .cel-task .tk-check,
   .task-app .cel-bar .tk-check { display: none; }
   .cel-date { flex-wrap: wrap; }
-  /* 窄格下隐藏「今」红点（否则折到第 3 行溢出 44px 头部并压住首条任务），改用日期数字强调色胶囊标识今日（对齐周视图窄屏处理） */
-  .cel-today { display: none; }
+  /* 窄格下隐藏「今」红点（否则折到第 3 行溢出 44px 头部并压住首条任务），改用日期数字强调色胶囊标识今日（对齐周视图窄屏处理）。
+     本组件 <style> 非 scoped，需 .task-app .cel 前缀（0-3-0）压过共享样式 .task-app .tk-today-dot 的 display:inline-flex（0-2-0） */
+  .task-app .cel .cel-today { display: none; }
   .cel.today .cel-day {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 20px; height: 19px; padding: 0 5px; border-radius: 999px;
@@ -381,8 +382,8 @@ export default {
   .cel-lunar-tag { display: none; }
   /* 任务标题保持单行，但不显示省略号（直接裁切） */
   .cel-task-sum { white-space: nowrap; overflow: hidden; text-overflow: clip; }
-  /* 取消每个日期格右上角的添加任务按钮 */
-  .tk-add { display: none; }
+  /* 取消每个日期格右上角的添加任务按钮（.task-app .cel 前缀压过共享样式 .task-app .tk-add 的 display:inline-flex，否则 hover 时仍显示） */
+  .task-app .cel .tk-add { display: none; }
   /* 日期格内边距收紧；头部因农历换行加高，横跨条层同步下移 */
   .cel { padding: 0 4px 4px; }
   .cel-top { height: 44px; }
