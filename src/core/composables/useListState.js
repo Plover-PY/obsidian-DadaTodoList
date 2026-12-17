@@ -14,8 +14,12 @@ import { ConfirmModal } from '../ui/modals.js';
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n);
 function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-// 今日零点（本地时区）
-function today0() {
+// 今日零点（本地时区）；传入 YYYY-MM-DD 时优先按该锚点计算（用于绑定响应式 todayKey）
+function today0(key) {
+  if (key) {
+    const [y, m, d] = String(key).split('-').map(Number);
+    if (y && m && d) return new Date(y, m - 1, d).getTime();
+  }
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   return d.getTime();
@@ -30,7 +34,7 @@ function today0() {
  * @param {(msg: string) => void} hooks.setError 错误写回宿主
  * @param {() => Promise<void>} hooks.reloadTasks 静默重载任务池（顺延落盘后由宿主执行）
  */
-export function useListState({ tasks, checklists, view, plugin, setError, reloadTasks }) {
+export function useListState({ tasks, checklists, view, plugin, todayKey, setError, reloadTasks }) {
   // ---------- 状态 ----------
   const dateFilter = ref('');
   const tagFilter = ref('');
@@ -149,10 +153,8 @@ export function useListState({ tasks, checklists, view, plugin, setError, reload
   const filteredTasks = computed(() => {
     let list = activeList.value ? checklistTasks.value : tasks();
     if (dateFilter.value && dateFilter.value !== 'all') {
-      const base = new Date();
-      base.setHours(0, 0, 0, 0);
       const day = 86400000;
-      let from = base.getTime();
+      let from = today0(todayKey && todayKey());
       let to = from + day;
       if (dateFilter.value === 'tomorrow') { from += day; to += day; }
       else if (dateFilter.value === 'week7') { to = from + 7 * day; }
@@ -173,7 +175,7 @@ export function useListState({ tasks, checklists, view, plugin, setError, reload
   // 待办分桶：已过期（今天之前）/ 今天 / 明天 / 最近7天（后天~第7天）/ 更远 / 无日期
   const todoBuckets = computed(() => {
     const day = 86400000;
-    const today0Ms = today0();
+    const today0Ms = today0(todayKey && todayKey());
     const defs = [
       { key: 'overdue', label: t('app.overdue') },
       { key: 'today', label: t('app.bucketToday', { wd: weekdayShort(new Date(today0Ms)) }) },
