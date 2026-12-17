@@ -187,7 +187,12 @@
     "noLineNo": "Task has no line number, cannot locate",
     "openFileFail": "Failed to open the task's file: ",
     "openLinkFail": "Failed to open the link: ",
-    "settings": "Settings"
+    "settings": "Settings",
+    "undoBtn": "Undo",
+    "undoDeleted": "Deleted \"{{name}}\"",
+    "undoCompleted": "Completed \"{{name}}\"",
+    "undoCancelled": "Cancelled \"{{name}}\"",
+    "undoFail": "Undo failed: "
   },
   "editor": {
     "editTitle": "Edit task",

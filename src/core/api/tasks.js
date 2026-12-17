@@ -803,6 +803,10 @@ export async function updateTask(guid, patch) {
     return res(404, { ok: false, reason: 'not_found' });
   }
 
+  const _wasCompleted = !!node.completed;
+  const _wasCancelled = !!node.cancelMark;
+  const _beforeLines = doc.lines.slice();
+  const _prevLine = doc.lines[node.lineNo];
   if (p.summary != null) node.summary = String(p.summary).trim();
   if (p.description != null) {
     node.descTexts = String(p.description).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
@@ -877,6 +881,34 @@ export async function updateTask(guid, patch) {
   if (targetKey === g.dateKey) {
     keep.splice(node.lineNo, 0, ...serializeBlock(node, node.indentStr));
     await writeTasks(path, doc.head, keep);
+    const _nextLine = keep[node.lineNo];
+    if (!_wasCompleted && node.completed) {
+      emitUndo({
+        kind: 'done',
+        path,
+        dateKey: g.dateKey,
+        lineNo: node.lineNo,
+        summary: node.summary,
+        head: doc.head,
+        beforeLines: _beforeLines,
+        afterLines: keep.slice(),
+        prevLine: _prevLine,
+        nextLine: _nextLine
+      });
+    } else if (!_wasCancelled && node.cancelMark) {
+      emitUndo({
+        kind: 'cancel',
+        path,
+        dateKey: g.dateKey,
+        lineNo: node.lineNo,
+        summary: node.summary,
+        head: doc.head,
+        beforeLines: _beforeLines,
+        afterLines: keep.slice(),
+        prevLine: _prevLine,
+        nextLine: _nextLine
+      });
+    }
     return res(200, { ok: true, task: recordOf(g.dateKey, node, { file: path }) });
   }
 
@@ -894,6 +926,51 @@ export async function updateTask(guid, patch) {
   return res(200, { ok: true, task: recordOf(targetKey, Object.assign({}, node, { lineNo }), { file: dstPath }) });
 }
 
+// 轻量级可撤销操作事件分发（删除 / 勾选完成 / 标记取消 → UI 弹出 6 秒撤销条）
+const _undoListeners = new Set();
+let _undoSeq = 0;
+export function onUndoableAction(fn) {
+  if (typeof fn !== 'function') return () => {};
+  _undoListeners.add(fn);
+  return () => { _undoListeners.delete(fn); };
+}
+function emitUndo(snap) {
+  const payload = { id: ++_undoSeq, ...snap };
+  for (const fn of _undoListeners) {
+    try { fn(payload); } catch (e) { /* 忽略单个订阅方异常 */ }
+  }
+}
+
+// 还原一条撤销快照：若期间文件未被其他编辑改动则精准恢复原行数组，否则做局部行级还原
+export async function restoreUndoSnapshot(snap) {
+  if (!snap || !snap.path) return res(400, { ok: false, reason: 'bad_snapshot' });
+  noteSelfWrite();
+  const doc = await readTasks(snap.path, snap.dateKey);
+  const sameAsAfter = Array.isArray(snap.afterLines) &&
+    doc.lines.length === snap.afterLines.length &&
+    doc.lines.every((l, i) => l === snap.afterLines[i]);
+  if (sameAsAfter) {
+    await writeTasks(snap.path, snap.head ?? doc.head, snap.beforeLines.slice());
+    return res(200, { ok: true });
+  }
+  const next = doc.lines.slice();
+  if (snap.kind === 'delete' && Array.isArray(snap.removedLines) && snap.removedLines.length) {
+    const pos = Math.min(Math.max(0, Number(snap.lineNo) || 0), next.length);
+    next.splice(pos, 0, ...snap.removedLines);
+    await writeTasks(snap.path, doc.head, next);
+    return res(200, { ok: true });
+  }
+  if ((snap.kind === 'done' || snap.kind === 'cancel') && snap.nextLine != null && snap.prevLine != null) {
+    const idx = next.indexOf(snap.nextLine);
+    if (idx >= 0) {
+      next.splice(idx, 1, snap.prevLine);
+      await writeTasks(snap.path, doc.head, next);
+      return res(200, { ok: true });
+    }
+  }
+  return res(409, { ok: false, reason: 'file_changed' });
+}
+
 // 删除任务（连同其描述行与子任务）
 export async function deleteTask(guid) {
   noteSelfWrite();
@@ -904,8 +981,22 @@ export async function deleteTask(guid) {
   const doc = await readTasks(path, g.dateKey);
   const node = locateNode(doc.roots, { lineNo: g.lineNo });
   if (!node) return res(404, { ok: false, reason: 'not_found' });
+  const beforeLines = doc.lines.slice();
   const removed = new Set(collectLineNos(node));
-  await writeTasks(path, doc.head, doc.lines.filter((_, i) => !removed.has(i)));
+  const removedLines = doc.lines.filter((_, i) => removed.has(i));
+  const afterLines = doc.lines.filter((_, i) => !removed.has(i));
+  await writeTasks(path, doc.head, afterLines);
+  emitUndo({
+    kind: 'delete',
+    path,
+    dateKey: g.dateKey,
+    lineNo: node.lineNo,
+    summary: node.summary,
+    head: doc.head,
+    beforeLines,
+    afterLines,
+    removedLines
+  });
   return res(200, { ok: true });
 }
 
@@ -919,12 +1010,30 @@ export async function toggleTask(guid, done) {
   const doc = await readTasks(path, g.dateKey);
   const node = locateNode(doc.roots, { lineNo: g.lineNo });
   if (!node) return res(404, { ok: false, reason: 'not_found' });
+  const wasCompleted = !!node.completed;
+  const beforeLines = doc.lines.slice();
+  const prevLine = doc.lines[node.lineNo];
   node.completed = !!done;
   node.done = node.completed ? completionDoneDate(node.done) : '';
   if (done) { node.cancelMark = false; node.cancelled = ''; } // 勾选完成视为恢复，清除取消态
   const lines = doc.lines.slice();
-  lines.splice(node.lineNo, 1, serializeTaskLine(node, node.indentStr));
+  const nextLine = serializeTaskLine(node, node.indentStr);
+  lines.splice(node.lineNo, 1, nextLine);
   await writeTasks(path, doc.head, lines);
+  if (!wasCompleted && node.completed) {
+    emitUndo({
+      kind: 'done',
+      path,
+      dateKey: g.dateKey,
+      lineNo: node.lineNo,
+      summary: node.summary,
+      head: doc.head,
+      beforeLines,
+      afterLines: lines.slice(),
+      prevLine,
+      nextLine
+    });
+  }
   return res(200, { ok: true, task: recordOf(g.dateKey, node, { file: path }) });
 }
 
@@ -938,6 +1047,10 @@ export async function setChecklistStatus(guid, status) {
   const doc = await readTasks(path, g.dateKey);
   const node = locateNode(doc.roots, { lineNo: g.lineNo });
   if (!node) return res(404, { ok: false, reason: 'not_found' });
+  const wasCompleted = !!node.completed;
+  const wasCancelled = !!node.cancelMark;
+  const beforeLines = doc.lines.slice();
+  const prevLine = doc.lines[node.lineNo];
   if (status === 'done') {
     node.completed = true;
     node.done = completionDoneDate(node.done);
@@ -955,7 +1068,35 @@ export async function setChecklistStatus(guid, status) {
     node.cancelled = '';
   }
   const lines = doc.lines.slice();
-  lines.splice(node.lineNo, 1, serializeTaskLine(node, node.indentStr));
+  const nextLine = serializeTaskLine(node, node.indentStr);
+  lines.splice(node.lineNo, 1, nextLine);
   await writeTasks(path, doc.head, lines);
+  if (status === 'done' && !wasCompleted) {
+    emitUndo({
+      kind: 'done',
+      path,
+      dateKey: g.dateKey,
+      lineNo: node.lineNo,
+      summary: node.summary,
+      head: doc.head,
+      beforeLines,
+      afterLines: lines.slice(),
+      prevLine,
+      nextLine
+    });
+  } else if (status === 'cancelled' && !wasCancelled) {
+    emitUndo({
+      kind: 'cancel',
+      path,
+      dateKey: g.dateKey,
+      lineNo: node.lineNo,
+      summary: node.summary,
+      head: doc.head,
+      beforeLines,
+      afterLines: lines.slice(),
+      prevLine,
+      nextLine
+    });
+  }
   return res(200, { ok: true, task: recordOf(g.dateKey, node, { file: path }) });
 }

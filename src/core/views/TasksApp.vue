@@ -69,7 +69,7 @@
 
       <!-- ===== 清单视图（左侧清单列表 + 右侧按 ### 标题分组） ===== -->
       <div v-else-if="view === 'cl'" key="cl" class="tk-clview-wrap">
-        <checklist-view :plugin="plugin" :checklists="checklists" :hide-done="hideDone" :main-view="clMainView" />
+        <checklist-view ref="clView" :plugin="plugin" :checklists="checklists" :hide-done="hideDone" :main-view="clMainView" />
       </div>
 
       <!-- ===== 列表视图（独立组件） ===== -->
@@ -83,6 +83,9 @@
     <!-- 搜索浮层：由菜单搜索图标唤起，面板内居中悬浮，不打开新页面 -->
     <task-search-overlay v-if="searchOpen" :tasks="tasks" :plugin="plugin"
                          @close="searchOpen = false" @toggle="toggle" @open-file="searchOpenFile" />
+
+    <!-- 删除 / 标记完成 / 标记取消 6 秒悬浮撤销条 -->
+    <undo-toast :action="undoAction" :vertical-menu="verticalMenu" @undo="handleUndo" @dismiss="undoAction = null" />
 
     <!-- 底部悬浮胶囊视图切换（日/周/月/日程/清单/全部）；
          vertical 菜单样式下则为左侧固定可展开/收起菜单 -->
@@ -98,7 +101,7 @@
 <script>
 import { getCurrentInstance } from 'vue';
 
-import { Tasks } from '../composables/useTasks.js';
+import { Tasks, onUndoableAction } from '../composables/useTasks.js';
 import {
   setCtxI18n, setCtxOpenTask, setCtxEdit, setCtxError, setCtxDelete, openCtxMenu, closeCtxMenu, ctxMenuContains
 } from '../composables/useTaskCtxMenu.js';
@@ -127,6 +130,7 @@ import FourQuadrantView from '../components/tasks/FourQuadrantView.vue';
 import TaskContextMenu from '../components/tasks/TaskContextMenu.vue';
 import TaskSearchOverlay from '../components/tasks/TaskSearchOverlay.vue';
 import ViewPill from '../components/ViewPill.vue';
+import UndoToast from '../components/UndoToast.vue';
 import { ConfirmModal } from '../ui/modals.js';
 import { getTaskViewPref, setTaskViewPref, getClMainViewPref, setClMainViewPref } from '../composables/viewPrefs.js';
 import { useListState } from '../composables/useListState.js';
@@ -140,7 +144,7 @@ export default {
   name: 'TasksApp',
   components: {
     TaskRow, ChecklistView, FourQuadrantView,
-    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, TodoSidePanel, WeekDayView, TaskContextMenu, TaskSearchOverlay, ViewPill
+    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, TodoSidePanel, WeekDayView, TaskContextMenu, TaskSearchOverlay, ViewPill, UndoToast
   },
   setup() {
     // 列表视图状态域（筛选 / 清单 / 分桶 / 顺延）抽离至 useListState；
@@ -165,6 +169,7 @@ export default {
       error: '',
       // 搜索浮层开关（菜单搜索图标唤起；不切视图、不打开新页面）
       searchOpen: false,
+      undoAction: null,
       // 菜单折叠态（菜单样式走设置项，经响应式 settings 即时生效）
       proRailCollapsed: railCollapsed,
       tasks: [],
@@ -415,6 +420,7 @@ export default {
       this._narrowRO.observe(tb);
       this.agendaNarrow = this._narrowMQ.matches || (!!tb.clientWidth && tb.clientWidth <= 480);
     }
+    this._offUndo = onUndoableAction((snap) => { this.undoAction = snap; });
   },
   beforeUnmount() {
     for (const [emitter, evt, fn] of this._extHandlers || []) emitter.off(evt, fn);
@@ -427,6 +433,7 @@ export default {
     window.removeEventListener('keydown', this._ctxKey);
     if (this._narrowMQ) this._narrowMQ.removeEventListener('change', this._narrowMQHandler);
     if (this._narrowRO) this._narrowRO.disconnect();
+    if (this._offUndo) { this._offUndo(); this._offUndo = null; }
   },
   methods: {
     // ---------- 弹窗（Obsidian 原生 Modal 外壳 + Vue 组件内容） ----------
@@ -822,6 +829,19 @@ export default {
         if (done) { t.cancelled = false; t.cancelledAt = null; } // 与 API 一致：完成视为恢复，清除取消态
         this.maybeRefreshNoDate();
       } catch (e) { this.error = this.$t('app.opFail') + (e && e.message || e); }
+    },
+    async handleUndo(action) {
+      this.undoAction = null;
+      try {
+        await Tasks.restoreUndoSnapshot(action);
+        await this.reload();
+        this.maybeRefreshNoDate();
+        if (this.$refs.clView && this.$refs.clView.activeKey) {
+          await this.$refs.clView.loadGroups(this.$refs.clView.activeKey);
+        }
+      } catch (e) {
+        this.error = this.$t('app.undoFail') + (e && e.message || e);
+      }
     },
   }
 };
