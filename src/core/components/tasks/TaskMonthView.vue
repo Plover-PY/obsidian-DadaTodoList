@@ -367,6 +367,14 @@ export default {
   .task-app .cel-task .tk-check,
   .task-app .cel-bar .tk-check { display: none; }
   .cel-date { flex-wrap: wrap; }
+  /* 窄格下隐藏「今」红点（否则折到第 3 行溢出 44px 头部并压住首条任务），改用日期数字强调色胶囊标识今日（对齐周视图窄屏处理） */
+  .cel-today { display: none; }
+  .cel.today .cel-day {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 19px; padding: 0 5px; border-radius: 999px;
+    background: var(--gold); color: var(--text-on-accent);
+    font-size: 12px; font-weight: 700; line-height: 1;
+  }
   /* 农历换行到日期数字下方（节气/节日已隐藏，无需再参与 flex） */
   .cel-lunar { flex: 0 0 100%; }
   /* 隐藏节气与节日信息（农历保留） */
