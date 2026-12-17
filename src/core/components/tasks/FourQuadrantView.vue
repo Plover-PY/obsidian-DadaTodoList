@@ -295,8 +295,36 @@ export default {
 /* 象限内「已完成」子分组标题：用完成色（绿）轻微区分 */
 .tk-grp-done .tk-grp-label { color: var(--c-done); }
 
-/* 超窄屏：改为单列堆叠，每个象限至少 160px 高 */
+/* 超窄屏 / 手机竖屏：改为可纵向滚动的单列堆叠，避免外层 .task-app overflow:hidden 裁切第四象限；
+   底部 ::after 占位确保 iOS Safari 下末象限完整滚到悬浮导航胶囊上方 */
 @media (max-width: 560px) {
-  .tk-matrix { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(160px, 1fr); }
+  .tk-matrix {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    gap: 10px;
+  }
+  .tk-matrix::after {
+    content: '';
+    display: block;
+    flex: 0 0 92px;
+    width: 100%;
+    pointer-events: none;
+  }
+  .tk-quad {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 112px;
+  }
+  .tk-quad-body {
+    flex: 0 0 auto;
+    max-height: 280px;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+:global(body.is-phone) .tk-matrix::after {
+  flex-basis: 128px;
 }
 </style>
