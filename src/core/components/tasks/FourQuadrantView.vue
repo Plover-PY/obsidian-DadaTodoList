@@ -311,7 +311,9 @@ export default {
   .tk-matrix::after {
     content: '';
     display: block;
-    flex: 0 0 92px;
+    /* grow/shrink=0 固定此处占位；basis 高度由 tasks-shared.css 的 --tk-bottom-clearance 接管 */
+    flex-grow: 0;
+    flex-shrink: 0;
     width: 100%;
     pointer-events: none;
   }
@@ -322,8 +324,5 @@ export default {
     flex: 1 1 0;
     min-height: 112px;
   }
-}
-:global(body.is-phone) .tk-matrix::after {
-  flex-basis: 128px;
 }
 </style>

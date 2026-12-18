@@ -522,71 +522,70 @@ export default {
   .tk-cl-date { display: none; }
 }
 
-/* 手机端：左侧清单栏转为顶部横向胶囊条，下方任务区 100% 满宽 */
-:global(body.is-phone) .tk-clview {
-  flex-direction: column;
-}
-:global(body.is-phone) .tk-cl-side {
-  flex: none;
-  width: 100%;
-  max-width: none;
-  min-width: 0;
-  border-right: none;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
-}
-:global(body.is-phone) .tk-cl-side-h {
-  display: none;
-}
-:global(body.is-phone) .tk-cl-list {
-  flex-direction: row;
-  align-items: center;
-  overflow-x: auto;
-  overflow-y: hidden;
-  gap: 6px;
-  padding: 6px 10px;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-:global(body.is-phone) .tk-cl-list::-webkit-scrollbar {
-  display: none;
-}
-:global(body.is-phone) .tk-cl-item {
-  flex: none;
-  gap: 0;
-}
-:global(body.is-phone) .tk-cl-item-main {
-  flex-direction: row;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  white-space: nowrap;
-  background: var(--panel-2);
-}
-:global(body.is-phone) .tk-cl-item-main.on {
-  background: var(--gold);
-  color: var(--text-on-accent);
-}
-:global(body.is-phone) .tk-cl-name {
-  font-size: 12.5px;
-  white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
-}
-:global(body.is-phone) .tk-cl-bar,
-:global(body.is-phone) .tk-cl-meta,
-:global(body.is-phone) .tk-cl-open {
-  display: none;
-}
-:global(body.is-phone) .tk-cl-main {
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 0;
-}
-:global(body.is-phone) .tk-cl-body,
-:global(body.is-phone) .tk-cl-cols {
-  padding-bottom: 132px;
+/* 窄面板（≤480px，含手机）：左侧清单栏转为顶部横向胶囊条，下方任务区 100% 满宽 */
+@container taskapp (max-width: 480px) {
+  .tk-clview {
+    flex-direction: column;
+  }
+  .tk-cl-side {
+    flex: none;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+  }
+  .tk-cl-side-h {
+    display: none;
+  }
+  .tk-cl-list {
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 6px;
+    padding: 6px 10px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tk-cl-list::-webkit-scrollbar {
+    display: none;
+  }
+  .tk-cl-item {
+    flex: none;
+    gap: 0;
+  }
+  .tk-cl-item-main {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: var(--panel-2);
+  }
+  .tk-cl-item-main.on {
+    background: var(--gold);
+    color: var(--text-on-accent);
+  }
+  .tk-cl-name {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .tk-cl-bar,
+  .tk-cl-meta,
+  .tk-cl-open {
+    display: none;
+  }
+  .tk-cl-main {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+  }
+  /* 底部留白 80px 由 tasks-shared.css 的 taskapp 块统一提供 */
 }
 </style>
 

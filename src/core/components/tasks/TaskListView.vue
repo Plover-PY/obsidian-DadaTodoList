@@ -229,16 +229,18 @@ export default {
   .tk-bucket { margin: 2px 0 4px; }
 }
 
-/* 手机端：左侧筛选栏改为顶部横向滑动条，把 100% 宽度还给任务列表 */
-body.is-phone .tk-listview .tk-split {
-  flex-direction: column;
-}
-body.is-phone .tk-listview .tk-card {
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 0;
-}
-body.is-phone .tk-listview .tk-groups {
-  padding: 0 12px 132px;
+/* 窄面板（≤480px，含手机）：左侧筛选栏改为顶部横向滑动条，把 100% 宽度还给任务列表 */
+@container taskapp (max-width: 480px) {
+  .tk-listview .tk-split {
+    flex-direction: column;
+  }
+  .tk-listview .tk-card {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+  }
+  .tk-listview .tk-groups {
+    padding: 0 12px; /* 底部 80px 由 tasks-shared.css 的 taskapp 块统一提供 */
+  }
 }
 </style>

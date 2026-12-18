@@ -105,6 +105,22 @@
       <span class="vp-label">{{ $t('app.settings') }}</span>
     </button>
   </div>
+
+  <!-- 窄面板（面板宽 ≤480px，含手机）：全宽底部 tab 栏。
+       与上面两种菜单并列渲染，纯 CSS 按容器宽度切换显隐；不受 vertical 设置限制。 -->
+  <div class="tk-bottomtabs">
+    <button class="tk-btab" type="button" @click="$emit('open-search')">
+      <i class="la la-search"></i><span>{{ $t('app.search') }}</span>
+    </button>
+    <button v-for="v in flatItems" :key="v.key" type="button"
+            class="tk-btab" :class="{ 'on': view === v.key }"
+            @click="$emit('switch-view', v.key)">
+      <i :class="v.icon"></i><span>{{ $t(v.labelKey) }}</span>
+    </button>
+    <button class="tk-btab" type="button" @click="openSettings">
+      <i class="la la-cog"></i><span>{{ $t('app.settings') }}</span>
+    </button>
+  </div>
 </template>
 
 <script>
@@ -226,10 +242,6 @@ export default {
   height: 0;
   z-index: 20;
   pointer-events: none;
-  /* 胶囊统一阴影：三处胶囊（横向 / 竖向钮 / 竖排列表）共用，便于集中调参 */
-  --tk-pill-shadow: 0 6px 24px rgba(0, 0, 0, .18);
-  /* 半透明胶囊底：基于 --panel 混透明，主题自适应；模糊由 backdrop-filter 提供 */
-  --tk-pill-bg: color-mix(in srgb, var(--panel) 40%, transparent);
 }
 
 /* ===== 胶囊外壳：横向模块与竖向钮外壳共用的半透明毛玻璃胶囊（圆角 + 阴影 + 内边距） ===== */
@@ -475,43 +487,66 @@ export default {
 /* 横向胶囊中设置按钮与视图项之间的竖向分隔线 */
 .tk-pill-sep { width: 1px; align-self: stretch; background: var(--line); margin: 6px 4px; flex: none; }
 
-/* ===== 手机端（Obsidian body.is-phone）：避让底部原生导航栏并放大触控热区 ===== */
-:global(body.is-phone) .tk-module-h,
-:global(body.is-phone) .tk-module-v {
-  bottom: 64px;
-}
-:global(body.is-phone) .tk-capsule {
-  padding: 5px;
-  max-width: calc(100vw - 12px);
-  gap: 1px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-:global(body.is-phone) .tk-capsule::-webkit-scrollbar {
-  display: none;
-}
-:global(body.is-phone) .tk-module-h-items {
-  gap: 1px;
-}
-:global(body.is-phone) .tk-viewpill .tk-viewpill-item,
-:global(body.is-phone) .tk-viewpill-toggle {
-  flex: 0 0 auto;
-  width: 35px;
-  min-width: 35px;
-  max-width: 35px;
-  height: 42px;
-  min-height: 42px;
-  max-height: 42px;
-  border-radius: 14px;
-}
-:global(body.is-phone) .tk-viewpill-item .vp-ico,
-:global(body.is-phone) .tk-viewpill-toggle i {
-  font-size: 20px;
-  width: 22px;
-  line-height: 1;
-}
-:global(body.is-phone) .tk-pill-sep {
-  margin: 8px 1px;
+/* ===== 窄面板底部 tab 栏 =====
+   默认隐藏；仅当面板宽 ≤480px（手机必然命中）时显示，并隐藏所有菜单样式
+   （横向胶囊 / 圆钮 / 左侧竖栏）。宽面板下原菜单逻辑完全不变。 */
+.tk-bottomtabs { display: none; }
+
+@container taskapp (max-width: 480px) {
+  /* 隐藏原有全部菜单形态，统一用底部 tab */
+  .tk-viewpill,
+  .tk-pro-rail { display: none !important; }
+
+  .tk-bottomtabs {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6; /* 高于视图内容，低于右键菜单(9999)/搜索浮层 */
+    box-sizing: border-box;
+    height: 64px;
+    padding: 5px 2px calc(5px + env(safe-area-inset-bottom, 0px));
+    /* 与宽面板胶囊共用 --tk-pill-bg 毛玻璃令牌（定义在 .task-app） */
+    background: var(--panel);
+    background: var(--tk-pill-bg);
+    backdrop-filter: blur(10px) saturate(2);
+    -webkit-backdrop-filter: blur(10px) saturate(2);
+    border-top: 1px solid var(--line);
+    box-shadow: var(--tk-tab-shadow);
+  }
+  .tk-btab {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.15;
+    cursor: pointer;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  .tk-btab i {
+    flex: none;
+    font-size: 18px;
+    line-height: 1;
+    width: auto;
+  }
+  .tk-btab span {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tk-btab.on { color: var(--gold); font-weight: 700; }
+  .tk-btab:active { opacity: .7; }
 }
 </style>

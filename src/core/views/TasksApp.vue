@@ -1,5 +1,5 @@
 <template>
-  <div class="task-app" :data-color-scheme="plugin.settings.colorScheme" :class="{ 'tk-pro': verticalMenu, 'tk-pro-rail-open': verticalMenu && !proRailCollapsed }">
+  <div class="task-app" :data-color-scheme="plugin.settings.colorScheme" :class="{ 'tk-pro': verticalMenu, 'tk-pro-rail-open': verticalMenu && !proRailCollapsed, 'tk-narrow': agendaNarrow }">
     <div v-if="error" class="tk-err">{{ error }}</div>
     <!-- 核心「日记」插件未启用：有日期任务无法读写（顶部常驻提醒，不可手动关闭；开启日记插件后自动消失） -->
     <div v-if="!canUseDaily()" class="tk-onboard tk-warn">
@@ -843,6 +843,12 @@ export default {
   --radius-sm: 8px;
   --red: var(--el-color-danger, var(--text-error));
   --jade: var(--el-color-success, var(--text-success));
+  /* 胶囊 / 底部 tab 共用的毛玻璃令牌：半透明底 + 阴影，集中调参一处生效 */
+  --tk-pill-bg: color-mix(in srgb, var(--panel) 40%, transparent);
+  --tk-pill-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+  --tk-tab-shadow: 0 -2px 8px rgba(0, 0, 0, .08);
+  /* 底部导航避让：宽面板悬浮胶囊占 ~78px，留 88px；窄面板 tab 栏覆盖为 80px */
+  --tk-bottom-clearance: 88px;
 
   display: flex;
   flex-direction: column;
@@ -854,6 +860,8 @@ export default {
   overflow: hidden;
   position: relative;
   container-type: inline-size;
+  /* 命名容器：供窄面板（含手机）查询面板宽度，统一驱动横滑布局与胶囊避让 */
+  container-name: taskapp;
   color: var(--ink);
   background: var(--paper);
 }
@@ -862,6 +870,10 @@ export default {
    与 ViewPill 内 .tk-pro-rail 宽度同速动画，保持二者同步 */
 .task-app.tk-pro { padding-left: 52px; transition: padding-left .28s cubic-bezier(.4, 0, .2, 1); }
 .task-app.tk-pro.tk-pro-rail-open { padding-left: 132px; }
+/* 窄面板（≤480px，含手机）：竖栏隐藏改用底部 tab，复位让位竖栏的左内边距。
+   容器查询无法选中容器自身，故复用 agendaNarrow 检测挂 .tk-narrow 类。 */
+.task-app.tk-narrow.tk-pro,
+.task-app.tk-narrow.tk-pro.tk-pro-rail-open { padding-left: 10px; }
 
 /* 顶栏样式已抽离至 TaskTopBar.vue */
 
