@@ -518,11 +518,17 @@ export default {
   .tk-btab {
     flex: 1 1 0;
     min-width: 0;
+    /* 锁死高度：主题常给 button 注入 height/min-height/padding/line-height，
+       会把双行 flex 压扁；height:100% 撑满栏高，min/max 防theme 覆盖，border-box 防 padding 溢出 */
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     padding: 0;
     border: none;
     background: transparent;
@@ -532,16 +538,20 @@ export default {
     line-height: 1.15;
     cursor: pointer;
     box-shadow: none;
-    overflow: hidden;
+    /* 不在 button 层裁剪：主题压扁时 overflow:hidden 会切掉图标顶部/文字底部 */
+    overflow: visible;
   }
   .tk-btab i {
     flex: none;
     font-size: 18px;
     line-height: 1;
     width: auto;
+    height: auto;
   }
   .tk-btab span {
+    flex: none;
     max-width: 100%;
+    line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
