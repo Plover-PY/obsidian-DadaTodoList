@@ -521,6 +521,73 @@ export default {
 @container (max-width: 420px) {
   .tk-cl-date { display: none; }
 }
+
+/* 手机端：左侧清单栏转为顶部横向胶囊条，下方任务区 100% 满宽 */
+:global(body.is-phone) .tk-clview {
+  flex-direction: column;
+}
+:global(body.is-phone) .tk-cl-side {
+  flex: none;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  border-right: none;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+:global(body.is-phone) .tk-cl-side-h {
+  display: none;
+}
+:global(body.is-phone) .tk-cl-list {
+  flex-direction: row;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 6px;
+  padding: 6px 10px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+:global(body.is-phone) .tk-cl-list::-webkit-scrollbar {
+  display: none;
+}
+:global(body.is-phone) .tk-cl-item {
+  flex: none;
+  gap: 0;
+}
+:global(body.is-phone) .tk-cl-item-main {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--panel-2);
+}
+:global(body.is-phone) .tk-cl-item-main.on {
+  background: var(--gold);
+  color: var(--text-on-accent);
+}
+:global(body.is-phone) .tk-cl-name {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+:global(body.is-phone) .tk-cl-bar,
+:global(body.is-phone) .tk-cl-meta,
+:global(body.is-phone) .tk-cl-open {
+  display: none;
+}
+:global(body.is-phone) .tk-cl-main {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+:global(body.is-phone) .tk-cl-body,
+:global(body.is-phone) .tk-cl-cols {
+  padding-bottom: 132px;
+}
 </style>
 
 <!-- 右键菜单 teleport 到 body，scoped 样式无法命中，这里用全局（非 scoped）样式确保生效 -->

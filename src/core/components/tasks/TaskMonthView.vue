@@ -394,4 +394,7 @@ export default {
   /* 任务不显示时间信息（padding 沿用 700 块的 4px，避免小屏反而更松） */
   .cel-task-time { display: none; }
 }
+body.is-phone .tk-month-card {
+  padding-bottom: 136px;
+}
 </style>
