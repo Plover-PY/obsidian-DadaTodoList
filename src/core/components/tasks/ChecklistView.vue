@@ -521,6 +521,72 @@ export default {
 @container (max-width: 420px) {
   .tk-cl-date { display: none; }
 }
+
+/* 窄面板（≤480px，含手机）：左侧清单栏转为顶部横向胶囊条，下方任务区 100% 满宽 */
+@container taskapp (max-width: 480px) {
+  .tk-clview {
+    flex-direction: column;
+  }
+  .tk-cl-side {
+    flex: none;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+  }
+  .tk-cl-side-h {
+    display: none;
+  }
+  .tk-cl-list {
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 6px;
+    padding: 6px 10px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tk-cl-list::-webkit-scrollbar {
+    display: none;
+  }
+  .tk-cl-item {
+    flex: none;
+    gap: 0;
+  }
+  .tk-cl-item-main {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: var(--panel-2);
+  }
+  .tk-cl-item-main.on {
+    background: var(--gold);
+    color: var(--text-on-accent);
+  }
+  .tk-cl-name {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .tk-cl-bar,
+  .tk-cl-meta,
+  .tk-cl-open {
+    display: none;
+  }
+  .tk-cl-main {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+  }
+  /* 底部留白 80px 由 tasks-shared.css 的 taskapp 块统一提供 */
+}
 </style>
 
 <!-- 右键菜单 teleport 到 body，scoped 样式无法命中，这里用全局（非 scoped）样式确保生效 -->
