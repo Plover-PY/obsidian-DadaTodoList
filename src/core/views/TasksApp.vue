@@ -151,6 +151,7 @@ export default {
       checklists: () => self.checklists,
       view: () => self.view,
       plugin: () => self.plugin,
+      todayKey: () => self.todayKey,
       setError: (v) => { self.error = v; },
       reloadTasks: () => self.load(true)
     });
@@ -294,11 +295,14 @@ export default {
       }
       return map;
     },
-    // 今日零点（本地时区）
+    // 今日零点（本地时区）：显式依赖响应式 this.todayKey，确保挂机跨零点后
+    // 四象限与日程视图自动重算「已过期 / 今天 / 明天」，不再停留在启动当天
     today0Ms() {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      return d.getTime();
+      const [y, m, d] = String(this.todayKey || '').split('-').map(Number);
+      if (y && m && d) return new Date(y, m - 1, d).getTime();
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      return now.getTime();
     },
 
     // 日程视图顶栏文案：所选日期，今天加「今日」前缀
