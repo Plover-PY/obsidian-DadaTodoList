@@ -77,9 +77,6 @@
       </transition>
     </div>
 
-    <!-- 任务块右键菜单（单例，teleport 到 body；日/周/月/日程/清单 共用） -->
-    <task-context-menu />
-
     <!-- 搜索浮层：由菜单搜索图标唤起，面板内居中悬浮，不打开新页面 -->
     <task-search-overlay v-if="searchOpen" :tasks="tasks" :plugin="plugin"
                          @close="searchOpen = false" @toggle="toggle" @open-file="searchOpenFile" />
@@ -99,9 +96,7 @@
 import { getCurrentInstance } from 'vue';
 
 import { Tasks } from '../composables/useTasks.js';
-import {
-  setCtxI18n, setCtxOpenTask, setCtxEdit, setCtxError, setCtxDelete, openCtxMenu, closeCtxMenu, ctxMenuContains
-} from '../composables/useTaskCtxMenu.js';
+import { setCtxI18n, setCtxOpenTask, setCtxEdit, setCtxError, setCtxDelete, openCtxMenu } from '../composables/useTaskCtxMenu.js';
 import { isExternalChange } from '../api/tasks.js';
 import {
   renderInlineHtml, plainInline,
@@ -124,7 +119,6 @@ import TaskAgendaView from '../components/tasks/TaskAgendaView.vue';
 import AgendaMiniCalendar from '../components/tasks/AgendaMiniCalendar.vue';
 import TaskListView from '../components/tasks/TaskListView.vue';
 import FourQuadrantView from '../components/tasks/FourQuadrantView.vue';
-import TaskContextMenu from '../components/tasks/TaskContextMenu.vue';
 import TaskSearchOverlay from '../components/tasks/TaskSearchOverlay.vue';
 import ViewPill from '../components/ViewPill.vue';
 import { ConfirmModal } from '../ui/modals.js';
@@ -140,7 +134,7 @@ export default {
   name: 'TasksApp',
   components: {
     TaskRow, ChecklistView, FourQuadrantView,
-    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, TodoSidePanel, WeekDayView, TaskContextMenu, TaskSearchOverlay, ViewPill
+    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, TodoSidePanel, WeekDayView, TaskSearchOverlay, ViewPill
   },
   setup() {
     // 列表视图状态域（筛选 / 清单 / 分桶 / 顺延）抽离至 useListState；
@@ -392,13 +386,6 @@ export default {
     for (const [emitter, evt, fn] of this._extHandlers) emitter.on(evt, fn);
   },
   mounted() {
-    // 右键菜单全局关闭监听：点击/右键落在菜单外、或按 Esc 时关闭
-    this._ctxDocClick = (e) => { if (ctxMenuContains(e.target)) return; closeCtxMenu(); };
-    this._ctxDocCtx = (e) => { if (ctxMenuContains(e.target)) return; closeCtxMenu(); };
-    this._ctxKey = (e) => { if (e.key === 'Escape') closeCtxMenu(); };
-    window.addEventListener('click', this._ctxDocClick, true);
-    window.addEventListener('contextmenu', this._ctxDocCtx, true);
-    window.addEventListener('keydown', this._ctxKey);
     // 窄面板（手机端）：待办池打开时面板一旦变窄到 ≤480px 直接隐藏，避免遮挡视图主体。
     // 与顶栏「展开待办」按钮的隐藏规则（@media / @container max-width:480px）保持同一宽度，
     // 故同时用窗口级 matchMedia 与面板级 ResizeObserver 两套检测：
@@ -425,10 +412,6 @@ export default {
     clearTimeout(this._extTimer);
     clearInterval(this._dayTimer);
     clearInterval(this._dailyTimer);
-    // 右键菜单全局关闭监听
-    window.removeEventListener('click', this._ctxDocClick, true);
-    window.removeEventListener('contextmenu', this._ctxDocCtx, true);
-    window.removeEventListener('keydown', this._ctxKey);
     if (this._narrowMQ) this._narrowMQ.removeEventListener('change', this._narrowMQHandler);
     if (this._narrowRO) this._narrowRO.disconnect();
   },

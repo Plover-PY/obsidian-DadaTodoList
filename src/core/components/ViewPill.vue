@@ -503,7 +503,7 @@ export default {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 6; /* 高于视图内容，低于右键菜单(9999)/搜索浮层 */
+    z-index: 6; /* 高于视图内容，低于 Obsidian 原生菜单 / 搜索浮层 */
     box-sizing: border-box;
     height: 64px;
     padding: 5px 2px calc(5px + env(safe-area-inset-bottom, 0px));

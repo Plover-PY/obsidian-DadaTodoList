@@ -364,33 +364,6 @@
   background: transparent; border: none; padding: 0;
 }
 
-/* ===== 任务块右键菜单（teleport 到 body，故用全局无前缀选择器；样式由各处任务块共用） ===== */
-.tk-ctx {
-  position: fixed; z-index: 1000;
-  background: var(--panel);
-  border: none; border-radius: 10px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .18); padding: 4px;
-}
-.tk-ctx .tk-ctx-item {
-  display: flex; align-items: center; gap: 9px; width: 100%;
-  padding: 7px 12px; border: none; color: var(--text-normal);
-  font-family: inherit; font-size: 13px; text-align: left; border-radius: 7px;
-  cursor: pointer; user-select: none;
-  background: none; box-shadow: none;
-}
-/* hover：强制无背景、无阴影（仅保留文字/图标主题色变化作为反馈） */
-.tk-ctx .tk-ctx-item:hover { background: none; box-shadow: none; color: var(--gold); }
-.tk-ctx .tk-ctx-item:hover i { color: var(--gold); }
-.tk-ctx .tk-ctx-item i { font-size: 14px; width: 16px; text-align: center; flex: none; color: var(--text-muted); }
-/* 删除任务：危险项，默认红色，hover 仍无背景/阴影仅变深红 */
-.tk-ctx .tk-ctx-danger { color: var(--text-error, #e0524a); }
-.tk-ctx .tk-ctx-danger i { color: var(--text-error, #e0524a); }
-.tk-ctx .tk-ctx-danger:hover { background: none; box-shadow: none; color: var(--text-error-hover, #c0392b); }
-.tk-ctx .tk-ctx-danger:hover i { color: var(--text-error-hover, #c0392b); }
-.tk-ctx-sep { height: 1px; margin: 4px 2px; background: var(--background-modifier-border); }
-.tk-ctx-fade-enter-active, .tk-ctx-fade-leave-active { transition: opacity .12s ease; }
-.tk-ctx-fade-enter-from, .tk-ctx-fade-leave-to { opacity: 0; }
-
 /* ===== 标签取色弹窗（issue #8，原生 Modal；弹窗在 .task-app 作用域外，用 Obsidian 原生变量） ===== */
 .tk-tagcolor-modal .tk-tagcolor-tag { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
 .tk-tagcolor-modal .tk-tagcolor-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }

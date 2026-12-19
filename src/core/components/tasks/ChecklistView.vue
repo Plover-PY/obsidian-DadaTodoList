@@ -113,9 +113,6 @@
         </template>
       </template>
     </section>
-
-    <!-- 任务行右键菜单（统一单例组件，teleport 到 body；与日/周/月/日程视图共用） -->
-    <task-context-menu />
   </div>
 </template>
 
@@ -128,7 +125,6 @@ import TaskEditorModal from '../TaskEditorModal.vue';
 import { openTaskInFile } from '../../utils/openTaskInFile.js';
 import { handleInlineLinkClick } from '../../utils/openWikilink.js';
 import { openCtxMenu } from '../../composables/useTaskCtxMenu.js';
-import TaskContextMenu from './TaskContextMenu.vue';
 
 export default {
   name: 'ChecklistView',
@@ -140,7 +136,6 @@ export default {
     // 与日/周/月/日程共享的「仅显示待办」开关（由 TasksApp 的 hideDone 传入）
     hideDone: { type: Boolean, default: false }
   },
-  components: { TaskContextMenu },
   data() {
     return {
       lists: [],
@@ -588,6 +583,4 @@ export default {
   /* 底部留白 80px 由 tasks-shared.css 的 taskapp 块统一提供 */
 }
 </style>
-
-<!-- 右键菜单 teleport 到 body，scoped 样式无法命中，这里用全局（非 scoped）样式确保生效 -->
 
