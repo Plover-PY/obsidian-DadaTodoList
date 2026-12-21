@@ -13,7 +13,8 @@
         :drag-guid="dragGuid"
         :helpers="tlHelpers"
         :handlers="tlHandlers"
-        :is-week="view === 'four'" />
+        :is-week="view === 'four'"
+        @measure="onTimelineMeasure" />
 
       <!-- 右侧待办池：默认展开，可拖到日历改期，也可把日历任务拖回（清除日期） -->
       <todo-side-panel :open="todoPanelOpen" :tasks="tasks" :checklists="checklists"
@@ -32,7 +33,7 @@
 <script>
 // 周 / 日视图容器（自 TasksApp.vue 抽离）：
 //   - 持有时间轴的排布与像素换算（hourH / fourCols / dayCol / layoutBlocks / yForMin…）
-//   - 持有「当前时间线」刷新定时器与窗口宽度监听（驱动 hourH）
+//   - 持有「当前时间线」刷新定时器、窗口宽度监听（决定最小 hourH）与时间轴可用高度测量（决定自适应 hourH）
 //   - 持有时间轴上的拖拽落盘（列放置 / 凌晨放置 / 全天放置 / 手柄调时）
 // 交互（打开编辑器 / 勾选 / 拖拽起点 / 落盘后刷新）经事件交还父级；
 // 视图偏移（tlWeekOffset / tlDayOffset）由父级持有（顶栏导航按钮共用）。
@@ -48,6 +49,10 @@ import {
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n);
 function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+// 每小时像素高：窄面板沿用 60，其余沿用 48；面板更高时自动放大，最多 120（约 5K 竖屏 / 24 小时）
+const MIN_HOUR_H_WIDE = 48;
+const MIN_HOUR_H_NARROW = 60;
+const MAX_HOUR_H = 120;
 
 export default {
   name: 'WeekDayView',
@@ -74,8 +79,10 @@ export default {
   emits: ['toggle', 'toggle-panel', 'open-task', 'open-new', 'open-new-at', 'drag-start', 'drag-end', 'drag-over', 'saved', 'error'],
   data() {
     return {
-      // 窗口宽度（响应式：决定时间轴每小时像素高 hourH）
+      // 窗口宽度（响应式：决定时间轴每小时像素高最小值）
       winW: (typeof window !== 'undefined' ? window.innerWidth : 1280),
+      // 时间轴网格可用高度（由 TaskTimeline 测量；0 = 未测量，回退到最小高度）
+      timelineGridH: 0,
       now: Date.now(),
       // 时间轴列内拖拽悬停的纵向像素位置（用于预览横线）
       dropY: -1
@@ -88,8 +95,15 @@ export default {
       const st = this.plugin && this.plugin.settings;
       return !st || st.showLunar !== false;
     },
-    // 时间轴每小时像素高：窗口宽度 >700 → 48，否则（≤700）→ 60
-    hourH() { return this.winW > 700 ? 48 : 60; },
+    // 时间轴最小每小时像素高：窗口宽度 >700 → 48，否则（≤700）→ 60
+    minHourH() { return this.winW > 700 ? MIN_HOUR_H_WIDE : MIN_HOUR_H_NARROW; },
+    // 当前显示时段包含的整小时数（设置项 timelineStartHour / timelineEndHour）
+    hourCount() { return Math.max(1, this.tlEndHour - this.tlStartHour); },
+    // 时间轴每小时像素高：可用高度不足时沿用最小值，足够时撑满，最多 MAX_HOUR_H
+    hourH() {
+      const fitted = this.timelineGridH > 0 ? this.timelineGridH / this.hourCount : this.minHourH;
+      return Math.min(MAX_HOUR_H, Math.max(this.minHourH, fitted));
+    },
     // 时间轴吸附粒度（分钟）：来自设置 snapMinutes（5/10/15/30，默认 30），替换原硬编码 30
     snapMinutes() {
       const st = this.plugin && this.plugin.settings;
@@ -203,8 +217,13 @@ export default {
     if (this._nowTimer) clearInterval(this._nowTimer);
   },
   methods: {
-    // 窗口尺寸变化：更新 winW，驱动 hourH（时间轴格子高度）响应式变化
+    // 窗口尺寸变化：更新 winW，驱动 hourH 最小值响应式变化
     onWinResize() { this.winW = window.innerWidth; },
+    // 时间轴上报网格可用高度：仅在数值变化时更新，避免「emit → 重渲染 → emit」循环
+    onTimelineMeasure(available) {
+      const v = Number.isFinite(available) ? Math.max(0, available) : 0;
+      if (Math.abs(v - this.timelineGridH) > 0.5) this.timelineGridH = v;
+    },
     // 任务块右键：打开统一右键菜单（日/周视图，时间轴内渲染）
     openCtx(t, e) { openCtxMenu(t, e, {}); },
     // 构建「一天一列」结构（周视图 7 列 / 日视图 1 列共用）：全天 / 凌晨 / 定时分开

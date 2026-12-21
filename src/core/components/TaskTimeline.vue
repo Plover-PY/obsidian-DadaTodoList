@@ -146,6 +146,7 @@ export default {
   name: 'TaskTimeline',
   components: { TimePicker },
   inject: ['plugin'],
+  emits: ['measure'],
   props: {
     cols: { type: Array, required: true },
     todayKey: { type: String, required: true },
@@ -197,7 +198,23 @@ export default {
     alldayBars() { return this.alldayLayout.bars; },
     alldayLanes() { return Math.max(1, this.alldayLayout.lanes); }
   },
-  beforeDestroy() {
+  mounted() {
+    // 初始测量 + 面板尺寸变化测量：hourH 由父级按此可用高度计算
+    this.$nextTick(this.emitMeasure);
+    if (typeof ResizeObserver !== 'undefined') {
+      this._tlRO = new ResizeObserver(() => this.emitMeasure());
+      this._tlRO.observe(this.$el);
+    }
+  },
+  updated() {
+    // 表头 / 全天区 / 其他时间区的内容高度可能随任务变化，重新测量可用高度
+    this.$nextTick(this.emitMeasure);
+  },
+  beforeUnmount() {
+    if (this._tlRO) {
+      this._tlRO.disconnect();
+      this._tlRO = null;
+    }
     if (this.resizing) {
       window.removeEventListener('pointermove', this.onResizeMove);
       window.removeEventListener('pointerup', this.onResizeUp);
@@ -205,6 +222,21 @@ export default {
     this.unbindTimePopClosers();
   },
   methods: {
+    // 上报时间网格可用高度：父级据此计算 hourH，保持像素↔时间换算单一来源。
+    // 扣掉上下 padding、表头 / 全天区 / 其他时间区，以及刻度区顶部 1px 边框。
+    emitMeasure() {
+      const root = this.$el;
+      if (!root || !root.isConnected) return;
+      const style = window.getComputedStyle(root);
+      const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      let chrome = 0;
+      for (const sel of ['.tk-tl-top', '.tk-tl-allday', '.tk-tl-other']) {
+        const el = root.querySelector(sel);
+        if (el) chrome += el.getBoundingClientRect().height;
+      }
+      const available = root.clientHeight - pad - chrome - 1;
+      this.$emit('measure', Number.isFinite(available) ? Math.max(0, available) : 0);
+    },
     minOfDay(ms) {
       const d = new Date(ms);
       return d.getHours() * 60 + d.getMinutes();

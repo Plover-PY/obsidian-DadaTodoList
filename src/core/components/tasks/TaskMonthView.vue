@@ -1,5 +1,5 @@
 <template>
-  <div class="tk-monthview">
+  <div class="tk-monthview" :style="rowHeightStyle">
     <div class="tk-month-wrap">
       <div class="tk-month-card">
       <div class="tk-month-weekdays">
@@ -94,6 +94,11 @@ import { getWeekStart, layoutSpanBars, spansDays, todayKey, scheduledText } from
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n);
 function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+// 每周行高：沿用现有 106/92/74 响应式最小值，面板足够高时撑满，最多 200px/周
+const MIN_ROW_WIDE = 106;
+const MIN_ROW_MID = 92;
+const MIN_ROW_NARROW = 74;
+const MAX_ROW_H = 200;
 
 export default {
   name: 'TaskMonthView',
@@ -104,9 +109,33 @@ export default {
     plugin: { type: Object, default: null }
   },
   data() {
-    return { resizing: null, selectedGuid: '' };
+    return {
+      resizing: null,
+      selectedGuid: '',
+      // 月视图容器宽度（决定响应式最小行高）与周网格可用高度（由 measureGrid 上报）
+      viewW: (typeof window !== 'undefined' ? window.innerWidth : 1280),
+      gridAvailH: 0
+    };
   },
   computed: {
+    // 当前月份包含的周行数（4/5/6），用于把可用高度均分到每周
+    weekCount() { return Math.max(1, this.monthWeeks.length); },
+    // 响应式最小行高：与下方容器查询断点保持一致（860 / 480）
+    baseMinRowH() {
+      if (this.viewW <= 480) return MIN_ROW_NARROW;
+      if (this.viewW <= 860) return MIN_ROW_MID;
+      return MIN_ROW_WIDE;
+    },
+    // 每周行高：可用高度不足时沿用最小值，足够时撑满，最多 MAX_ROW_H
+    rowH() {
+      const min = this.baseMinRowH;
+      const fitted = this.gridAvailH > 0 ? this.gridAvailH / this.weekCount : min;
+      return Math.min(MAX_ROW_H, Math.max(min, fitted));
+    },
+    // 未测量前不写变量，让 CSS 走原响应式回退值
+    rowHeightStyle() {
+      return this.gridAvailH > 0 ? { '--cel-row-h': this.rowH + 'px' } : {};
+    },
     // 当前显示月份（YYYY-MM），用于统计与筛选
     monthCells() {
       const ctx = this.ctx;
@@ -148,7 +177,50 @@ export default {
       return weeks;
     }
   },
+  mounted() {
+    // 初始测量 + 面板尺寸变化测量：行高由可用高度决定
+    this.$nextTick(this.measureGrid);
+    if (typeof ResizeObserver !== 'undefined') {
+      this._monthRO = new ResizeObserver(() => this.measureGrid());
+      this._monthRO.observe(this.$el);
+    }
+  },
+  updated() {
+    // 月份切换 / 任务变化会改变周行数与内容高度，重新测量
+    this.$nextTick(this.measureGrid);
+  },
+  beforeUnmount() {
+    if (this._monthRO) {
+      this._monthRO.disconnect();
+      this._monthRO = null;
+    }
+    if (this.resizing) {
+      window.removeEventListener('pointermove', this.onSpanResizeMove);
+      window.removeEventListener('pointerup', this.onSpanResizeUp);
+    }
+  },
   methods: {
+    // 测量周网格可用高度：扣掉卡片上下 padding、星期头部与周行间距。
+    // 只更新变化的数值，避免「measure → 重渲染 → measure」循环。
+    measureGrid() {
+      const root = this.$el;
+      if (!root || !root.isConnected) return;
+      const card = root.querySelector('.tk-month-card');
+      if (!card) return;
+      const w = root.clientWidth;
+      if (Math.abs(w - this.viewW) > 0.5) this.viewW = w;
+      const style = window.getComputedStyle(card);
+      const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      const head = root.querySelector('.tk-month-weekdays');
+      const headH = head ? head.getBoundingClientRect().height : 0;
+      const grid = root.querySelector('.tk-month-grid');
+      const gridStyle = grid ? window.getComputedStyle(grid) : null;
+      const rowGapRaw = gridStyle ? parseFloat(gridStyle.rowGap) : NaN;
+      const rowGap = Number.isFinite(rowGapRaw) ? rowGapRaw : 1;
+      const available = card.clientHeight - pad - headH - rowGap * (this.weekCount - 1);
+      const v = Number.isFinite(available) ? Math.max(0, available) : 0;
+      if (Math.abs(v - this.gridAvailH) > 0.5) this.gridAvailH = v;
+    },
     // ⏳ 计划日期徽标文本（issue #13，仅展示）
     scheduledText(t) { return scheduledText(t); },
     // 单元格内的「单日」任务（跨日任务由横跨条渲染，避免重复）
@@ -258,7 +330,7 @@ export default {
 /* 周行：7 列网格；内部横跨条层与之同列模板，保证与日期格对齐 */
 .tk-mweek { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--line); }
 .cel {
-  min-width: 0; min-height: 106px; padding: 0 4px 8px; display: flex; flex-direction: column;
+  min-width: 0; min-height: var(--cel-row-h, 106px); padding: 0 4px 8px; display: flex; flex-direction: column;
   background: var(--panel); border: none; border-radius: 0;
   position: relative;
   transition: box-shadow .15s ease;
@@ -358,7 +430,7 @@ export default {
    根 .tk-monthview 为 container-type: inline-size，其宽度 = 面板宽度 ≤ 窗口宽度，
    故「面板 < 阈值」在逻辑上已涵盖「窗口 < 阈值」，无需再写 @media（窗口）块。 */
 @container (max-width: 860px) {
-  .cel { min-height: 92px; }
+  .cel { min-height: var(--cel-row-h, 92px); }
   /* 窄屏：待办面板改为日历上方整宽 */
   .tk-month-wrap { flex-direction: column; }
   .task-app .tk-side { width: 100%; max-height: 40vh; margin: 0 0 12px; }
@@ -390,7 +462,7 @@ export default {
   .tk-mbars { padding-top: 44px; }
 }
 @container (max-width: 480px) {
-  .cel { min-height: 74px; }
+  .cel { min-height: var(--cel-row-h, 74px); }
   /* 任务不显示时间信息（padding 沿用 700 块的 4px，避免小屏反而更松） */
   .cel-task-time { display: none; }
 }
