@@ -883,8 +883,6 @@ export default {
 /* ===== 周视图 ===== */
 /* 列之间用间距与圆角区分；当日 / hover / 拖拽 样式直接对齐月视图 */
 .tk-weekview { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-/* 周视图：时间轴 + 待办侧栏 并排（同月视图 .tk-month-wrap） */
-.tk-tl-wrap { display: flex; align-items: flex-start; height: 100%; overflow: hidden; }
 .tk-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 880px) { .tk-week { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .tk-day {

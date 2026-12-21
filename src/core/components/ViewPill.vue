@@ -17,7 +17,7 @@
                   @click="$emit('switch-view', v.key)"
                   @dragstart="onMenuDragStart(v.key, $event)" @dragover="onMenuDragOver(v.key, $event)"
                   @dragleave="onMenuDragLeave(v.key)" @drop="onMenuDrop(v.key, $event)" @dragend="onMenuDragEnd">
-            <i :class="v.icon" class="vp-ico"></i><span class="vp-label">{{ $t(v.labelKey) }}</span>
+            <i :class="[v.icon, { 'vp-week-icon': v.key === 'four' }]" class="vp-ico"></i><span class="vp-label">{{ $t(v.labelKey) }}</span>
           </button>
           <span class="tk-pill-sep"></span>
           <button class="tk-viewpill-item tk-viewpill-settings" type="button"
@@ -53,7 +53,7 @@
                     @click="$emit('switch-view', v.key)"
                     @dragstart="onMenuDragStart(v.key, $event)" @dragover="onMenuDragOver(v.key, $event)"
                     @dragleave="onMenuDragLeave(v.key)" @drop="onMenuDrop(v.key, $event)" @dragend="onMenuDragEnd">
-              <i :class="v.icon" class="vp-ico"></i><span class="vp-label">{{ $t(v.labelKey) }}</span>
+              <i :class="[v.icon, { 'vp-week-icon': v.key === 'four' }]" class="vp-ico"></i><span class="vp-label">{{ $t(v.labelKey) }}</span>
             </button>
             <button class="tk-viewpill-item tk-viewpill-settings" type="button"
                     v-tooltip="{ text: $t('app.settings'), placement: 'left' }" @click="openSettings">
@@ -85,7 +85,7 @@
                 @click="$emit('switch-view', v.key)"
                 @dragstart="onMenuDragStart(v.key, $event)" @dragover="onMenuDragOver(v.key, $event)"
                 @dragleave="onMenuDragLeave(v.key)" @drop="onMenuDrop(v.key, $event)" @dragend="onMenuDragEnd">
-          <i :class="v.icon" class="vp-ico"></i>
+          <i :class="[v.icon, { 'vp-week-icon': v.key === 'four' }]" class="vp-ico"></i>
           <span class="vp-label">{{ $t(v.labelKey) }}</span>
         </button>
       </template>
@@ -115,7 +115,7 @@
     <button v-for="v in flatItems" :key="v.key" type="button"
             class="tk-btab" :class="{ 'on': view === v.key }"
             @click="$emit('switch-view', v.key)">
-      <i :class="v.icon"></i><span>{{ $t(v.labelKey) }}</span>
+      <i :class="[v.icon, { 'vp-week-icon': v.key === 'four' }]"></i><span>{{ $t(v.labelKey) }}</span>
     </button>
     <button class="tk-btab" type="button" @click="openSettings">
       <i class="la la-cog"></i><span>{{ $t('app.settings') }}</span>
@@ -374,6 +374,8 @@ export default {
   transition: background .15s ease, color .15s ease;
 }
 .tk-viewpill-item .vp-ico { font-size: 16px; width: 18px; text-align: center; flex: none; }
+/* 周视图图标（la-stream）顺时针旋转 90°，与其他视图图标区分 */
+.vp-week-icon { display: inline-block; transform: rotate(90deg); }
 /* 底部菜单仅展示图标：名称由 Obsidian 自带 tooltip 在 hover 时显示；左侧竖栏不受此规则影响 */
 .tk-viewpill .vp-label { display: none; }
 /* 底部菜单图标按钮锁成正圆：主题给 button 的 padding/min-width 会把固定尺寸撑成椭圆，

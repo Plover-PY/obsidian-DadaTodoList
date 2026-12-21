@@ -43,7 +43,7 @@ import { Tasks } from '../composables/useTasks.js';
 import { handleInlineLinkClick } from '../utils/openWikilink.js';
 import { openCtxMenu } from '../composables/useTaskCtxMenu.js';
 import {
-  colorOf, itemColor, lunarDayText, lunarTagText, holidayOf,
+  itemColor, lunarDayText, lunarTagText, holidayOf,
   statusIcon, timeText, scheduledText, richSummaryNoTags, plainInline, weekdayShort, spansDays
 } from '../composables/tasks-logic.js';
 
@@ -230,6 +230,12 @@ export default {
     buildCol(key, isToday) {
       const d = new Date(key + 'T00:00:00');
       const tasks = this.visibleTasks(this.tasksByDay[key] || []);
+      // 单次遍历分区：全天/跨日、时间轴内、窗口外；避免 7 列重复调用 spansDays / inTimeline
+      const allDay = [], timed = [], other = [];
+      for (const t of tasks) {
+        if (t.dueAllDay || spansDays(t)) { allDay.push(t); continue; }
+        (this.inTimeline(t) ? timed : other).push(t);
+      }
       return {
         key,
         date: d,
@@ -237,11 +243,11 @@ export default {
         weekday: weekdayShort(d),
         md: (d.getMonth() + 1) + '/' + d.getDate(),
         tasks,
-        allDay: tasks.filter((t) => t.dueAllDay || spansDays(t)),
-        // 定时任务（含凌晨）进入同一时间轴，但仅显示落在时间轴窗口内且未跨天的
-        blocks: this.layoutBlocks(tasks.filter((t) => !t.dueAllDay && !spansDays(t) && this.inTimeline(t))),
-        // 窗口之外的定时任务（早于开始 / 晚于结束）归入「其他时间」格子（同样排除跨天任务）
-        other: tasks.filter((t) => !t.dueAllDay && !spansDays(t) && this.inOther(t))
+        allDay,
+        // 定时任务（含凌晨）进入同一时间轴，仅显示落在时间轴窗口内且未跨天的
+        blocks: this.layoutBlocks(timed),
+        // 窗口之外的定时任务（早于开始 / 晚于结束）归入「其他时间」格子
+        other
       };
     },
     // 定时任务是否与时间轴显示窗口有重叠（按起止时刻判断）
@@ -254,11 +260,6 @@ export default {
       if (end <= start) end = start + 60; // 跨天/异常，按 +60 分钟
       return start < e && end > s; // 与窗口 [s, e) 重叠则进入时间轴
     },
-    // 定时任务是否完全在时间轴窗口之外（早于开始 / 晚于结束），归入「其他时间」
-    inOther(t) {
-      if (!t.dueAt || t.dueAllDay) return false;
-      return !this.inTimeline(t);
-    },
     // 周/月视图统一入口：开启「仅显示待办」时过滤掉已完成与已取消任务
     visibleTasks(list) {
       return this.hideDone ? list.filter((t) => !t.completed && !t.cancelled) : list;
@@ -267,7 +268,6 @@ export default {
     // 块高由时间跨度决定：有结束时间(dueEndAt)的时间段任务按真实跨度，
     // 单时间任务仍按固定时长 DEFAULT_MIN 绘制。
     layoutBlocks(list) {
-      const hourH = this.hourH;
       const DEFAULT_MIN = 60;
       const items = list.map((t) => {
         const d = new Date(t.dueAt);
@@ -320,7 +320,6 @@ export default {
       return out;
     },
     blockStyle(b) {
-      const c = colorOf(b.t);
       return {
         top: b.top + 'px',
         height: b.h + 'px',
