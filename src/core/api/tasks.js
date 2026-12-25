@@ -754,7 +754,8 @@ export async function moveChecklistTask(listKey, guid, targetGroupTitle) {
     insertAt = next ? next.idx : keep.length;
   }
 
-  keep.splice(insertAt, 0, ...serializeBlock(node, node.indentStr));
+  // 移到分组后一律作为顶层任务：若保留子任务原缩进，会被解析成目标分组最后一个任务的子任务
+  keep.splice(insertAt, 0, ...serializeBlock(node, ''));
   await writeTasks(path, doc.head, keep);
   return res(200, { ok: true, task: recordOf(listKey, node) });
 }
