@@ -238,11 +238,6 @@
   },
   "settings": {
     "title": "達達清單 Dada Todo List",
-    "openLocation": "開啟位置",
-    "openLocationDesc": "面板開啟的區域，修改後立即生效。",
-    "locLeft": "左側區域",
-    "locMain": "主視窗",
-    "locRight": "右側區域",
     "menuStyle": "選單樣式",
     "menuViews": "視圖選單",
     "menuViewsDesc": "勾選控制各視圖是否在選單中顯示，拖動可調整順序。",

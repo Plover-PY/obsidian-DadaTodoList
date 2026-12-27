@@ -238,11 +238,6 @@
   },
   "settings": {
     "title": "Dada Todo List Settings",
-    "openLocation": "Open location",
-    "openLocationDesc": "Where the panel opens. Changes apply immediately.",
-    "locLeft": "Left sidebar",
-    "locMain": "Main window",
-    "locRight": "Right sidebar",
     "menuStyle": "Menu style",
     "menuViews": "View menu",
     "menuViewsDesc": "Check to show or hide a view in the menu; drag to reorder.",

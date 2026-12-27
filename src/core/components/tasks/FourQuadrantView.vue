@@ -72,6 +72,31 @@ const QUADS = [
 const pad = (n) => (n < 10 ? '0' + n : '' + n);
 function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 
+// 「已过期」分组展开/折叠状态持久化到本机：按象限 key（tl/tr/bl/br）记录 true=折叠 / false=展开；
+// 首次进入（无记录）默认折叠，之后每次打开四象限页面沿用上次状态。
+const OVERDUE_COLLAPSE_KEY = 'dada:quadOverdueCollapsed';
+function loadOverdueCollapsed() {
+  const m = {};
+  for (const q of QUADS) m[q.key + ':overdue'] = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem(OVERDUE_COLLAPSE_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      for (const q of QUADS) {
+        const k = q.key + ':overdue';
+        if (typeof saved[k] === 'boolean') m[k] = saved[k];
+      }
+    }
+  } catch (e) { /* 损坏数据或 localStorage 不可用：保持默认折叠 */ }
+  return m;
+}
+function saveOverdueCollapsed(collapsed) {
+  try {
+    const m = {};
+    for (const q of QUADS) m[q.key + ':overdue'] = !!collapsed[q.key + ':overdue'];
+    localStorage.setItem(OVERDUE_COLLAPSE_KEY, JSON.stringify(m));
+  } catch (e) { /* 忽略 */ }
+}
+
 export default {
   name: 'FourQuadrantView',
   props: {
@@ -82,7 +107,12 @@ export default {
     hideDone: { type: Boolean, default: true }
   },
   data() {
-    return { dragGuid: '', dragOverLevel: '', collapsed: {} };
+    // 「已过期」按 localStorage 记忆展开/折叠（首次默认折叠），其余分组默认展开
+    return {
+      dragGuid: '',
+      dragOverLevel: '',
+      collapsed: loadOverdueCollapsed()
+    };
   },
   computed: {
     // 任务（未取消）按优先级档位分入对应象限：待办在象限内按日期分组（已过期在最上），
@@ -151,12 +181,13 @@ export default {
       return order.filter((g) => g.tasks.length);
     },
     groupKey(level, key) { return level + ':' + key; },
-    // 分组折叠：按 象限档位:组key 记录是否折叠（点击组头切换）
+    // 分组折叠：按 象限key:组key 记录是否折叠（点击组头切换）；「已过期」同步写入 localStorage
     toggleGroup(level, key) {
       const k = this.groupKey(level, key);
       const m = Object.assign({}, this.collapsed);
       if (m[k]) delete m[k]; else m[k] = true;
       this.collapsed = m;
+      if (key === 'overdue') saveOverdueCollapsed(m);
     },
     isGroupCollapsed(level, key) { return !!this.collapsed[this.groupKey(level, key)]; },
     rich(t) { return renderInlineHtml(t && t.summary); },

@@ -94,7 +94,6 @@ tags:
 
 | Option | Description |
 |---|---|
-| Open location | Left sidebar / main workspace tab / right sidebar |
 | Language | Follow system / 简体中文 / 繁體中文 / English; the main interface updates immediately after switching, no restart needed |
 | Theme color scheme | Color scheme for task blocks in the timeline, calendar and other views: Default / Morandi / Jelly / Spring / Summer greens / Autumn / Winter; color derived from the task title |
 | Show lunar calendar & holidays | Lunar dates, solar terms and holiday badges in day / week / month views; turn off for Gregorian only |

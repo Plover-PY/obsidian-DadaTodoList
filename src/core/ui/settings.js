@@ -178,19 +178,6 @@ export class DadaTodoSettingTab extends PluginSettingTab {
           });
         });
       }),
-      row('openLocation', 'openLocationDesc', (s) => {
-        s.addDropdown((dd) => {
-          dd.addOption('left', T('locLeft'));
-          dd.addOption('main', T('locMain'));
-          dd.addOption('right', T('locRight'));
-          dd.setValue(plugin.settings.openLocation || 'main');
-          dd.onChange(async (value) => {
-            plugin.settings.openLocation = value;
-            await plugin.saveSettings();
-            await plugin.applyOpenLocation();
-          });
-        });
-      }),
       row('menuStyle', 'menuStyleDesc', (s) => {
         s.addDropdown((dd) => {
           dd.addOption('horizontal', T('menuHorizontal'));

@@ -1,4 +1,4 @@
-import { ItemView, Plugin } from 'obsidian';
+import { ItemView, Platform, Plugin } from 'obsidian';
 import { createApp, reactive } from 'vue';
 import TasksApp from './views/TasksApp.vue';
 import { initTasksApi, ensureInboxFile } from './api/tasks.js';
@@ -173,18 +173,15 @@ export default class DadaTodoPlugin extends Plugin {
     this.register(() => mo.disconnect());
   }
 
-  /** 在指定区域打开待办视图（left=左侧栏 / main=主窗口标签页 / right=右侧栏） */
-  async openInLocation(loc) {
+  /** 打开待办视图：手机端默认左侧区域，桌面端默认主窗口标签页 */
+  async openTaskView() {
     const { workspace } = this.app;
-    let leaf;
-    if (loc === 'left') leaf = workspace.getLeftLeaf(true);
-    else if (loc === 'right') leaf = workspace.getRightLeaf(true);
-    else leaf = workspace.getLeaf('tab'); // 主窗口
+    const leaf = Platform.isMobile ? workspace.getLeftLeaf(true) : workspace.getLeaf('tab');
     await leaf.setViewState({ type: this.viewType, active: true });
     workspace.revealLeaf(leaf);
   }
 
-  /** 已打开则聚焦；否则按配置位置打开 */
+  /** 已打开则聚焦；否则按设备默认位置打开 */
   async activateView() {
     const { workspace } = this.app;
     const existing = workspace.getLeavesOfType(this.viewType);
@@ -192,13 +189,7 @@ export default class DadaTodoPlugin extends Plugin {
       workspace.revealLeaf(existing[0]);
       return;
     }
-    await this.openInLocation(this.settings.openLocation || 'main');
-  }
-
-  /** 切换打开位置：关闭现有面板并按新位置重新打开 */
-  async applyOpenLocation() {
-    this.app.workspace.detachLeavesOfType(this.viewType);
-    await this.openInLocation(this.settings.openLocation || 'main');
+    await this.openTaskView();
   }
 
   onunload() {
@@ -217,8 +208,6 @@ export default class DadaTodoPlugin extends Plugin {
         ? [data.checklistTag.trim()]
         : ['todoList']);
     this.settings = {
-      // 打开位置：左侧栏 / 主工作区标签页 / 右侧栏
-      openLocation: data.openLocation || 'main',
       // 界面语言：system=跟随 Obsidian 界面语言（重新探测）；其余为固定语言码（zh-cn / zh-tw / en）
       language: data.language || 'system',
       // 菜单样式：horizontal（默认，底部横向胶囊）/ vertical（左侧竖向菜单，可展开收起）
