@@ -43,7 +43,7 @@ import { Tasks } from '../composables/useTasks.js';
 import { handleInlineLinkClick } from '../utils/openWikilink.js';
 import { openCtxMenu } from '../composables/useTaskCtxMenu.js';
 import {
-  itemColor, lunarDayText, lunarTagText, holidayOf,
+  colorOf, itemColor, lunarDayText, lunarTagText, holidayOf,
   statusIcon, timeText, scheduledText, richSummaryNoTags, plainInline, weekdayShort, spansDays
 } from '../composables/tasks-logic.js';
 
@@ -167,7 +167,8 @@ export default {
         holidayOf: (d) => (s.showLunar ? holidayOf(d) : null),
         lunarDayText: (d) => (s.showLunar ? lunarDayText(d) : ''),
         lunarTagText: (d) => (s.showLunar ? lunarTagText(d) : ''),
-        itemColor: (t) => itemColor(t),
+        // 附带 --ag-bar（任务实色），与日程视图左侧色条同源
+        itemColor: (t) => Object.assign({}, itemColor(t), { '--ag-bar': colorOf(t).fg }),
         blockStyle: (b) => s.blockStyle(b),
         statusIcon: (t) => statusIcon(t),
         richSummaryNoTags: (t) => richSummaryNoTags(t),
@@ -265,21 +266,25 @@ export default {
       return this.hideDone ? list.filter((t) => !t.completed && !t.cancelled) : list;
     },
     // 定时任务 → 时间轴泳道排布（同一时段并排，避免相互遮挡）
-    // 块高由时间跨度决定：有结束时间(dueEndAt)的时间段任务按真实跨度，
-    // 单时间任务仍按固定时长 DEFAULT_MIN 绘制。
+    // 单时间任务视觉上只占一行小高度 BRIEF_BLOCK_H，占位时长也按该高度折算，
+    // 这样错开半小时以上就能顺着排列，只有视觉上真重叠才左右分栏；
+    // 有合法结束时间的时间段任务则按真实跨度绘制高度。
     layoutBlocks(list) {
-      const DEFAULT_MIN = 60;
+      const BRIEF_BLOCK_H = 24;
+      const briefSpanMin = (BRIEF_BLOCK_H / this.hourH) * 60;
       const items = list.map((t) => {
         const d = new Date(t.dueAt);
         const start = d.getHours() * 60 + d.getMinutes();
-        let end = start + DEFAULT_MIN;
+        let end = start + briefSpanMin;
+        let brief = true;
         // 合法时间段（结束严格晚于开始，同日）才按真实跨度绘制；
-        // 无结束 或 结束≤开始（逆序时间段）→ 视为普通单时间块，按固定时长绘制
+        // 无结束 或 结束≤开始（逆序时间段）→ 视为普通单时间块
         if (t.dueEndAt && Number(t.dueEndAt) > Number(t.dueAt)) {
           const de = new Date(t.dueEndAt);
           end = de.getHours() * 60 + de.getMinutes();
+          brief = false;
         }
-        return { t, start, end };
+        return { t, start, end, brief };
       }).sort((a, b) => a.start - b.start || a.end - b.end);
       // 贪心分列：放入第一个「末尾已结束」的泳道
       const lanes = [];
@@ -303,7 +308,10 @@ export default {
           out.push({
             t: it.t,
             top: this.yForMin(it.start),
-            h: Math.max(20, this.yForMin(it.end) - this.yForMin(it.start) - 1),
+            h: it.brief ? BRIEF_BLOCK_H : Math.max(20, this.yForMin(it.end) - this.yForMin(it.start) - 1),
+            brief: it.brief,
+            // 持续时间不足 1 小时的时间段任务（不含单时间任务）：hover 时悬浮展开到 1 小时高
+            short: !it.brief && it.end > it.start && (it.end - it.start) < 60,
             left: (it.lane / cols) * 100,
             width: 100 / cols
           });
@@ -320,13 +328,19 @@ export default {
       return out;
     },
     blockStyle(b) {
+      // 复用 itemColor：皮卡丘近黑/焦棕深底色卡走亮字、其余亮底深字；紫罗兰走亮色字；其余保持默认墨色
+      const c = itemColor(b.t);
       return {
         top: b.top + 'px',
-        height: b.h + 'px',
-        left: 'calc(' + b.left + '% + 2px)',
-        width: 'calc(' + b.width + '% - 4px)',
-        // 复用 itemColor：皮卡丘近黑/焦棕深底色卡走亮字、其余亮底深字；紫罗兰走亮色字；其余保持默认墨色
-        ...itemColor(b.t)
+        // 位置 / 尺寸走 CSS 变量，hover 展开短任务时可被样式覆盖为整日列宽（无需 !important）
+        '--tl-h': b.h + 'px',
+        '--tl-left': 'calc(' + b.left + '% + 2px)',
+        '--tl-w': 'calc(' + b.width + '% - 4px)',
+        // 任务浅色底存为变量（不写内联 background，以便 hover 展开规则覆盖为不透明底）
+        '--tl-bg': c.background,
+        color: c.color,
+        // 单时间块左侧色条（与日程视图 --ag-bar 一致）
+        '--ag-bar': colorOf(b.t).fg
       };
     },
     // 时间(分钟) → 像素：相对时间轴窗口起点；窗口外钳制到顶/底

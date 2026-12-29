@@ -62,7 +62,7 @@
       <div v-for="col in cols" :key="col.key" class="tk-tl-othercol"
            :class="{ today: col.key === todayKey }">
         <div v-for="t in col.other" :key="t.guid" class="tk-tl-aditem tk-tl-other-item"
-             :class="{ done: t.completed || t.cancelled, dragging: dragGuid === t.guid, selected: selectedGuid === t.guid }"
+             :class="{ done: t.completed || t.cancelled, dragging: dragGuid === t.guid, selected: selectedGuid === t.guid, 'is-brief': isBriefTask(t) }"
              :style="helpers.itemColor(t)"
              :draggable="!resizing" v-tooltip="helpers.dragHint(t)"
              @dragstart="handlers.dragStart(t, $event)" @dragend="handlers.dragEnd"
@@ -71,10 +71,11 @@
           <i class="tk-check" :class="[{ done: t.completed || t.cancelled }, helpers.statusIcon(t)]" @click.stop.prevent="handlers.toggle(t)"></i>
           <div class="tk-tl-other-body">
             <div class="tk-tl-sumrow">
+              <span v-if="isBriefTask(t)" class="tk-tl-time tk-tl-time-inline">{{ helpers.timeText(t) }}</span>
               <span class="tk-tl-sum" :class="{ done: t.completed || t.cancelled }" v-html="helpers.richSummaryNoTags(t)" @click="helpers.richClick"></span>
               <span v-if="t.scheduledAt" class="tk-sched" v-tooltip="helpers.scheduledText(t)">{{ helpers.scheduledText(t) }}</span>
             </div>
-            <span class="tk-tl-time">{{ helpers.timeText(t) }}</span>
+            <span v-if="!isBriefTask(t)" class="tk-tl-time">{{ helpers.timeText(t) }}</span>
           </div>
         </div>
       </div>
@@ -97,9 +98,9 @@
           <span class="tk-tl-drop-time">{{ helpers.dropInfo(col.key).label }}</span>
         </div>
         <div v-for="b in col.blocks" :key="b.t.guid" class="tk-tl-block"
-             :class="{ done: b.t.completed || b.t.cancelled, dragging: dragGuid === b.t.guid, selected: selectedGuid === b.t.guid }"
+             :class="{ done: b.t.completed || b.t.cancelled, dragging: dragGuid === b.t.guid, selected: selectedGuid === b.t.guid, 'is-brief': b.brief, 'is-short': b.short, 'is-resizing': !!resizing && resizing.t.guid === b.t.guid }"
              :style="helpers.blockStyle(b)"
-             :draggable="!resizing" v-tooltip="helpers.dragHint(b.t)"
+             :draggable="!resizing" v-tooltip="(b.short || b.brief) ? null : helpers.dragHint(b.t)"
              @dragstart="onBlockDragStart(b.t, $event)" @dragend="handlers.dragEnd"
              @click.stop="onBlockClick(b.t, $event)" @dblclick.stop="handlers.open(b.t)"
              @contextmenu.prevent="handlers.ctx(b.t, $event)">
@@ -109,10 +110,12 @@
           <div class="tk-tl-bc">
             <div class="tk-tl-bt">
               <i class="tk-check" :class="[{ done: b.t.completed || b.t.cancelled }, helpers.statusIcon(b.t)]" @click.stop.prevent="handlers.toggle(b.t)"></i>
+              <!-- 单时间任务：时间前置在名称前方 -->
+              <span v-if="b.brief" class="tk-tl-time tk-tl-time-inline" @dblclick.stop="openTimePop(b, $event)">{{ helpers.timeText(b.t) }}</span>
               <span class="tk-tl-sum" :class="{ done: b.t.completed || b.t.cancelled }" v-html="helpers.richSummaryNoTags(b.t)" @click="helpers.richClick"></span>
               <span v-if="b.t.scheduledAt" class="tk-sched" v-tooltip="helpers.scheduledText(b.t)">{{ helpers.scheduledText(b.t) }}</span>
             </div>
-            <span class="tk-tl-time" v-tooltip="$t('app.dblclickTimeTip')" @dblclick.stop="openTimePop(b, $event)">{{ helpers.timeText(b.t) }}</span>
+            <span v-if="!b.brief" class="tk-tl-time" @dblclick.stop="openTimePop(b, $event)">{{ helpers.timeText(b.t) }}</span>
           </div>
           <div class="tk-tl-rsz tk-tl-rsz-bot" v-tooltip="$t('app.resizeEndTip')"
                @pointerdown.stop.prevent="onResizeDown('bottom', b, $event)" @mousedown.stop.prevent @click.stop.prevent
@@ -140,7 +143,7 @@
 import { layoutSpanBars, spansDays, spanDateText } from '../composables/tasks-logic.js';
 import TimePicker from './TimePicker.vue';
 // 时间轴范围（分钟）由父级经 props 传入（默认 00:00–24:00）；吸附步长见 props.snap（设置项 snapMinutes）
-// 单时间任务在时间轴上的绘制时长（分钟），与 WeekDayView.layoutBlocks 的 DEFAULT_MIN 一致
+// 单时间任务拉伸手柄时的默认时长（分钟）
 const DEFAULT_MIN = 60;
 export default {
   name: 'TaskTimeline',
@@ -240,6 +243,10 @@ export default {
     minOfDay(ms) {
       const d = new Date(ms);
       return d.getHours() * 60 + d.getMinutes();
+    },
+    // 单时间任务（无合法结束时间）：时间与标题同行前置展示
+    isBriefTask(t) {
+      return !(t.dueEndAt && Number(t.dueEndAt) > Number(t.dueAt));
     },
     // 全天横跨条样式：按列区间 / 泳道定位，叠加任务配色
     alldayBarStyle(b) {
@@ -515,7 +522,7 @@ export default {
 /* 表头：日期行（吸顶） */
 .tk-tl-top {
   display: grid; grid-template-columns: 54px repeat(var(--tl-cols, 7), minmax(0, 1fr));
-  position: sticky; top: 0; z-index: 3;
+  position: sticky; top: 0; z-index: 30; /* 高于 hover 悬浮展开块(20)，避免展开块盖住吸顶表头 */
   background: var(--background-primary);
 }
 .tk-tl-dayhead {
@@ -635,6 +642,11 @@ export default {
 .tk-tl-other-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .tk-tl-aditem.tk-tl-other-item .tk-tl-sum { white-space: nowrap; }
 .tk-tl-aditem.tk-tl-other-item .tk-tl-time { margin-left: 0; padding-left: 0; }
+/* 其他时间的单时间任务：时间与标题同行，整项（含勾选圈）垂直居中；前侧色条同日程视图 */
+.tk-tl-aditem.tk-tl-other-item.is-brief { align-items: center; padding-left: 3px; border-left: 3px solid var(--ag-bar, var(--line)); }
+.tk-tl-aditem.tk-tl-other-item.is-brief .tk-tl-other-body { justify-content: center; }
+.tk-tl-aditem.tk-tl-other-item.is-brief .tk-tl-sumrow { align-items: center; }
+.tk-tl-aditem.tk-tl-other-item.is-brief .tk-tl-time-inline { line-height: 1.3; }
 
 /* 主体：整点刻度 + 日列（小时线用重复渐变绘制） */
 .tk-tl-grid { display: grid; grid-template-columns: 54px repeat(var(--tl-cols, 7), minmax(0, 1fr)); position: relative; }
@@ -676,8 +688,9 @@ export default {
 /* 时间轴任务块 */
 .tk-tl-block {
   position: absolute; box-sizing: border-box; overflow: visible; cursor: grab;
-  border-radius: 7px; z-index: 1;
-  transition: filter .15s ease;
+  left: var(--tl-left); width: var(--tl-w);
+  height: var(--tl-h); background: var(--tl-bg); border-radius: 7px; z-index: 1;
+  transition: filter .15s ease, height .12s ease, left .12s ease, width .12s ease, box-shadow .12s ease;
 }
 .tk-tl-block:hover { filter: brightness(.97); }
 .tk-tl-block.dragging { opacity: .5; }
@@ -695,6 +708,14 @@ export default {
 .tk-tl-time { display: block; margin-left: 24px; padding: 0 4px; margin-right: -4px; width: fit-content; color: var(--ink-soft); font-variant-numeric: tabular-nums; border-radius: 4px; transition: background .12s ease; }
 /* hover 提示可双击快速改时间（弹 TimePicker 浮层） */
 .tk-tl-time:hover { cursor: text; background: var(--hover); }
+/* 单时间任务：一行小高度，时间前置在标题前；前侧色条同日程视图（--ag-bar） */
+.tk-tl-block.is-brief .tk-tl-bc { padding: 0 6px 0 3px; display: flex; align-items: center; border-left: 3px solid var(--ag-bar, var(--line)); }
+.tk-tl-block.is-brief .tk-tl-bt { line-height: 20px; }
+.tk-tl-block.is-brief .tk-tl-time-inline,
+.tk-tl-aditem.tk-tl-other-item .tk-tl-time-inline {
+  display: inline; margin: 0; padding: 0 2px; flex: none;
+  white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums;
+}
 /* 双击块内时间的小浮层：绝对定位于 .tk-tl 内、跟双击点，点击外部 / 滚动 / Esc 关闭 */
 .tk-tl-timepop {
   position: absolute; z-index: 60; display: flex; flex-direction: column; gap: 6px;
@@ -708,6 +729,20 @@ export default {
 .tk-tl-block.done { opacity: var(--done-opacity); }
 /* 选中态：描边高亮，提示可拖动调整 */
 .tk-tl-block.selected { box-shadow: 0 0 0 2px var(--gold); z-index: 5; }
+/* 持续时间 < 1 小时的时间段任务：hover 悬浮展开到整日列宽 + 1 小时高（--hour），
+   叠不透明底色遮住下方块；标题放开单行省略，以展示更多内容 */
+.tk-tl-block.is-short:hover {
+  left: 2px; width: calc(100% - 4px); height: var(--hour); z-index: 20;
+  background: linear-gradient(var(--tl-bg), var(--tl-bg)), var(--background-primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+}
+.tk-tl-block.is-short.selected:hover { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px rgba(0, 0, 0, .08); }
+/* 拖拽 / 拉伸手柄时不展开，避免尺寸跳动干扰操作 */
+.tk-tl-block.is-short.dragging:hover { left: var(--tl-left); width: var(--tl-w); height: var(--tl-h); background: var(--tl-bg); z-index: 1; box-shadow: none; }
+.tk-tl-block.is-short.is-resizing:hover { left: var(--tl-left); width: var(--tl-w); height: var(--tl-h); background: var(--tl-bg); z-index: 5; box-shadow: 0 0 0 2px var(--gold); }
+.tk-tl-block.is-short:hover .tk-tl-bc { align-items: flex-start; padding-top: 4px; }
+.tk-tl-block.is-short:hover .tk-tl-bt { align-items: flex-start; line-height: 1.35; }
+.tk-tl-block.is-short:hover .tk-tl-sum { white-space: normal; overflow: visible; text-overflow: clip; }
 /* 上下拖动调整时间的手柄：主题色小圆圈，平时隐藏，仅选中(可操作)时显示 */
 .tk-tl-rsz {
   position: absolute; width: 11px; height: 11px; border-radius: 50%;
