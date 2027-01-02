@@ -100,7 +100,7 @@
         <div v-for="b in col.blocks" :key="b.t.guid" class="tk-tl-block"
              :class="{ done: b.t.completed || b.t.cancelled, dragging: dragGuid === b.t.guid, selected: selectedGuid === b.t.guid, 'is-brief': b.brief, 'is-short': b.short, 'is-resizing': !!resizing && resizing.t.guid === b.t.guid }"
              :style="helpers.blockStyle(b)"
-             :draggable="!resizing" v-tooltip="(b.short || b.brief) ? null : helpers.dragHint(b.t)"
+             :draggable="!resizing"
              @dragstart="onBlockDragStart(b.t, $event)" @dragend="handlers.dragEnd"
              @click.stop="onBlockClick(b.t, $event)" @dblclick.stop="handlers.open(b.t)"
              @contextmenu.prevent="handlers.ctx(b.t, $event)">

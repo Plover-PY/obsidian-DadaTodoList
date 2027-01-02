@@ -10,7 +10,7 @@
 
 ### Who is it for?
 
-- **Already managing tasks in Obsidian?** If your to-dos are scattered across daily notes and scattered checklists — and finding them means searching — this plugin is for you. It gathers everything you've already written into seven views (day / week / month / agenda / quadrants / checklists / list) with zero migration: your notes stay exactly where they are.
+- **Already managing tasks in Obsidian?** If your to-dos are scattered across daily notes and scattered checklists — and finding them means searching — this plugin is for you. It gathers everything you've already written into eight views (day / week / month / year / agenda / quadrants / checklists / list) with zero migration: your notes stay exactly where they are.
 - **Haven't tried task management in Obsidian yet?** You don't need yet another to-do service. Your vault *is* your task manager: plain Markdown that stays readable forever, stored locally, synced with whatever you already use. Start with a single `- [ ]` and grow your own system from there.
 
 ### Quick start
@@ -21,7 +21,7 @@
 
 ### Highlights
 
-- **Seven views** — day timeline, seven-day week timeline with lane layout, month calendar (with Chinese lunar dates, solar terms, festivals and statutory holidays), rolling agenda with a mini calendar (current-week highlight) and an inline overdue panel you can drag onto dates or day groups to reschedule, a 2×2 priority quadrants matrix, grouped checklists, and a filterable list of everything
+- **Eight views** — day timeline, seven-day week timeline with lane layout, month calendar (with Chinese lunar dates, solar terms, festivals and statutory holidays), a year view laying out all twelve months with lunar dates and holidays and in-place day popovers for checking, editing, adding and drag-rescheduling tasks, rolling agenda with a mini calendar (current-week highlight) and an inline overdue panel you can drag onto dates or day groups to reschedule, a 2×2 priority quadrants matrix, grouped checklists, and a filterable list of everything
 - **Inline syntax** — write `#tags` and `[links](url)` right in the task title; they render as clickable pills and hyperlinks
 - **Flexible time** — single time, time ranges (start – end), all-day, or **cross-date** (start date – end date, shown across multiple days), switchable per task
 - **Subtasks** — indented lines become nested subtasks of any depth
