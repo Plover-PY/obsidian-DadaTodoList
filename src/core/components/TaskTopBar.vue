@@ -103,6 +103,7 @@ export default {
       if (this.view === 'four') return { current: 'app.thisWeek', prev: 'app.prevWeekTitle', next: 'app.nextWeekTitle' };
       if (this.view === 'day') return { current: 'app.today', prev: 'app.prevDayTitle', next: 'app.nextDayTitle' };
       if (this.view === 'month') return { current: 'app.thisMonth', prev: 'app.prevMonthTitle', next: 'app.nextMonthTitle' };
+      if (this.view === 'year') return { current: 'app.thisYear', prev: 'app.prevYearTitle', next: 'app.nextYearTitle' };
       return null;
     }
   }

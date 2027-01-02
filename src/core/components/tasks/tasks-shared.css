@@ -406,6 +406,7 @@
    统一给各视图滚动容器加 bottom 留白，高度走 --tk-bottom-clearance 令牌。
    集中一处定义，避免散落在各视图组件重复写。日程视图自带 100px，无需参与。 */
 .task-app .tk-tl,
+.task-app .tk-yearview,
 .task-app .tk-month-card,
 .task-app .tk-cl-body,
 .task-app .tk-cl-cols,

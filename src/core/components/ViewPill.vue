@@ -9,7 +9,7 @@
         <div class="tk-module-h-items">
           <button class="tk-viewpill-item tk-viewpill-search" type="button"
                   v-tooltip="{ text: $t('app.search'), placement: 'top' }" @click="$emit('open-search')">
-            <i class="la la-search vp-ico"></i>
+            <lucide-icon class="vp-ico" name="search"></lucide-icon>
           </button>
           <button v-for="v in flatItems" :key="v.key" type="button" draggable="true"
                   class="tk-viewpill-item" :class="{ on: view === v.key, 'menu-drag-over': menuDragOverKey === v.key }"
@@ -17,17 +17,17 @@
                   @click="$emit('switch-view', v.key)"
                   @dragstart="onMenuDragStart(v.key, $event)" @dragover="onMenuDragOver(v.key, $event)"
                   @dragleave="onMenuDragLeave(v.key)" @drop="onMenuDrop(v.key, $event)" @dragend="onMenuDragEnd">
-            <i :class="[v.icon, { 'vp-week-icon': v.key === 'four' }]" class="vp-ico"></i><span class="vp-label">{{ $t(v.labelKey) }}</span>
+            <lucide-icon class="vp-ico" :name="v.icon"></lucide-icon><span class="vp-label">{{ $t(v.labelKey) }}</span>
           </button>
           <span class="tk-pill-sep"></span>
           <button class="tk-viewpill-item tk-viewpill-settings" type="button"
                   v-tooltip="{ text: $t('app.settings'), placement: 'top' }" @click="openSettings">
-            <i class="la la-cog vp-ico"></i><span class="vp-label">{{ $t('app.settings') }}</span>
+            <lucide-icon class="vp-ico" name="settings"></lucide-icon><span class="vp-label">{{ $t('app.settings') }}</span>
           </button>
         </div>
         <button class="tk-viewpill-toggle" type="button"
                 v-tooltip="{ text: $t('app.collapseViews'), placement: 'top' }" @click="toggleCollapsed">
-          <i class="la la-exchange-alt"></i>
+          <lucide-icon class="vp-ico" name="chevrons-left-right"></lucide-icon>
         </button>
       </div>
     </transition>
@@ -38,14 +38,14 @@
         <div class="tk-module-v-pill tk-capsule">
           <button class="tk-viewpill-toggle" type="button"
                   v-tooltip="{ text: $t('app.expandViews'), placement: 'left' }" @click="toggleCollapsed">
-            <i class="la la-exchange-alt"></i>
+            <lucide-icon class="vp-ico" name="chevrons-left-right"></lucide-icon>
           </button>
         </div>
         <div class="tk-pill-v">
           <div class="tk-pill-v-inner">
             <button class="tk-viewpill-item tk-viewpill-search" type="button"
                     v-tooltip="{ text: $t('app.search'), placement: 'left' }" @click="$emit('open-search')">
-              <i class="la la-search vp-ico"></i>
+              <lucide-icon class="vp-ico" name="search"></lucide-icon>
             </button>
             <button v-for="v in flatItems" :key="v.key" type="button" draggable="true"
                     class="tk-viewpill-item" :class="{ on: view === v.key, 'menu-drag-over': menuDragOverKey === v.key }"
@@ -53,11 +53,11 @@
                     @click="$emit('switch-view', v.key)"
                     @dragstart="onMenuDragStart(v.key, $event)" @dragover="onMenuDragOver(v.key, $event)"
                     @dragleave="onMenuDragLeave(v.key)" @drop="onMenuDrop(v.key, $event)" @dragend="onMenuDragEnd">
-              <i :class="[v.icon, { 'vp-week-icon': v.key === 'four' }]" class="vp-ico"></i><span class="vp-label">{{ $t(v.labelKey) }}</span>
+              <lucide-icon class="vp-ico" :name="v.icon"></lucide-icon><span class="vp-label">{{ $t(v.labelKey) }}</span>
             </button>
             <button class="tk-viewpill-item tk-viewpill-settings" type="button"
                     v-tooltip="{ text: $t('app.settings'), placement: 'left' }" @click="openSettings">
-              <i class="la la-cog vp-ico"></i><span class="vp-label">{{ $t('app.settings') }}</span>
+              <lucide-icon class="vp-ico" name="settings"></lucide-icon><span class="vp-label">{{ $t('app.settings') }}</span>
             </button>
           </div>
         </div>
@@ -74,7 +74,7 @@
       <button class="tk-pro-rail-item tk-viewpill-search" type="button"
               v-tooltip="{ text: $t('app.search'), placement: 'right' }"
               @click="$emit('open-search')">
-        <i class="la la-search vp-ico"></i>
+        <lucide-icon class="vp-ico" name="search"></lucide-icon>
       </button>
       <template v-for="(g, gi) in groups" :key="gi">
         <div v-if="gi > 0" class="tk-pro-rail-sep"></div>
@@ -85,7 +85,7 @@
                 @click="$emit('switch-view', v.key)"
                 @dragstart="onMenuDragStart(v.key, $event)" @dragover="onMenuDragOver(v.key, $event)"
                 @dragleave="onMenuDragLeave(v.key)" @drop="onMenuDrop(v.key, $event)" @dragend="onMenuDragEnd">
-          <i :class="[v.icon, { 'vp-week-icon': v.key === 'four' }]" class="vp-ico"></i>
+          <lucide-icon class="vp-ico" :name="v.icon"></lucide-icon>
           <span class="vp-label">{{ $t(v.labelKey) }}</span>
         </button>
       </template>
@@ -94,14 +94,14 @@
     <button class="tk-pro-rail-item tk-pro-rail-toggle" type="button"
             v-tooltip="railCollapsed ? { text: $t('app.expandViews'), placement: 'right' } : null"
             @click="$emit('update:rail-collapsed', !railCollapsed)">
-      <i class="la la-exchange-alt vp-ico"></i>
+      <lucide-icon class="vp-ico" name="chevrons-left-right"></lucide-icon>
       <span class="vp-label">{{ $t('app.collapseViews') }}</span>
     </button>
     <!-- 设置：左侧导航最下方，点击打开插件设置页（基础版 / Pro 共用） -->
     <button class="tk-pro-rail-item tk-pro-rail-settings" type="button"
             v-tooltip="railCollapsed ? { text: $t('app.settings'), placement: 'right' } : null"
             @click="openSettings">
-      <i class="la la-cog vp-ico"></i>
+      <lucide-icon class="vp-ico" name="settings"></lucide-icon>
       <span class="vp-label">{{ $t('app.settings') }}</span>
     </button>
   </div>
@@ -110,15 +110,15 @@
        与上面两种菜单并列渲染，纯 CSS 按容器宽度切换显隐；不受 vertical 设置限制。 -->
   <div class="tk-bottomtabs">
     <button class="tk-btab" type="button" @click="$emit('open-search')">
-      <i class="la la-search"></i><span>{{ $t('app.search') }}</span>
+      <lucide-icon class="vp-ico" name="search"></lucide-icon><span>{{ $t('app.search') }}</span>
     </button>
     <button v-for="v in flatItems" :key="v.key" type="button"
             class="tk-btab" :class="{ 'on': view === v.key }"
             @click="$emit('switch-view', v.key)">
-      <i :class="[v.icon, { 'vp-week-icon': v.key === 'four' }]"></i><span>{{ $t(v.labelKey) }}</span>
+      <lucide-icon class="vp-ico" :name="v.icon"></lucide-icon><span>{{ $t(v.labelKey) }}</span>
     </button>
     <button class="tk-btab" type="button" @click="openSettings">
-      <i class="la la-cog"></i><span>{{ $t('app.settings') }}</span>
+      <lucide-icon class="vp-ico" name="settings"></lucide-icon><span>{{ $t('app.settings') }}</span>
     </button>
   </div>
 </template>
@@ -126,10 +126,12 @@
 <script>
 // 底部悬浮视图切换胶囊：从 TaskTopBar 的下拉抽离为独立组件，平铺全部视图。
 // 宽度响应由父容器（.task-app）的 container-type 提供，见 tasks-shared.css 的 @container 规则。
+import LucideIcon from './LucideIcon.vue';
 import { VIEW_MENU_ITEMS } from '../composables/viewMenu.js';
 
 export default {
   name: 'ViewPill',
+  components: { LucideIcon },
   props: {
     // 当前视图 key：four / day / month / agenda / cl / all
     view: { type: String, required: true },
@@ -373,9 +375,10 @@ export default {
   white-space: nowrap;
   transition: background .15s ease, color .15s ease;
 }
-.tk-viewpill-item .vp-ico { font-size: 16px; width: 18px; text-align: center; flex: none; }
-/* 周视图图标（la-stream）顺时针旋转 90°，与其他视图图标区分 */
-.vp-week-icon { display: inline-block; transform: rotate(90deg); }
+.vp-ico { display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex: none; }
+.vp-ico :deep(svg) { width: 1em; height: 1em; }
+.tk-viewpill-item .vp-ico { width: 18px; height: 18px; }
+.tk-viewpill-toggle .vp-ico { width: 18px; height: 18px; }
 /* 底部菜单仅展示图标：名称由 Obsidian 自带 tooltip 在 hover 时显示；左侧竖栏不受此规则影响 */
 .tk-viewpill .vp-label { display: none; }
 /* 底部菜单图标按钮锁成正圆：主题给 button 的 padding/min-width 会把固定尺寸撑成椭圆，
@@ -469,7 +472,7 @@ export default {
   box-shadow: none; white-space: nowrap;
   transition: background .15s ease, color .15s ease;
 }
-.tk-pro-rail-item .vp-ico { font-size: 18px; width: 22px; text-align: center; flex: none; }
+.tk-pro-rail-item .vp-ico { font-size: 18px; width: 22px; height: 22px; }
 /* 标签单行显示、超长省略号收缩：避免中英文长度不一导致换行→图标垂直错位 */
 .tk-pro-rail-item .vp-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 收起态：居中仅图标，隐藏文字 */
@@ -543,14 +546,14 @@ export default {
     /* 不在 button 层裁剪：主题压扁时 overflow:hidden 会切掉图标顶部/文字底部 */
     overflow: visible;
   }
-  .tk-btab i {
+  .tk-btab .vp-ico {
     flex: none;
     font-size: 18px;
     line-height: 1;
-    width: auto;
-    height: auto;
+    width: 18px;
+    height: 18px;
   }
-  .tk-btab span {
+  .tk-btab > span:not(.vp-ico) {
     flex: none;
     max-width: 100%;
     line-height: 1.15;

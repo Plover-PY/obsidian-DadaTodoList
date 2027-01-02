@@ -42,6 +42,9 @@
       <!-- ===== 月视图（独立组件） ===== -->
       <task-month-view v-else-if="view === 'month'" key="month" :ctx="this" :plugin="plugin" />
 
+      <!-- ===== 年视图（独立组件：每月一行、每日一格、原位待办小窗） ===== -->
+      <task-year-view v-else-if="view === 'year'" key="year" :ctx="this" :plugin="plugin" />
+
       <!-- ===== 日程视图（独立组件） + 左侧日期导航 ===== -->
       <div v-else-if="view === 'agenda'" key="agenda" class="tk-agenda-layout">
         <aside class="tk-ag-nav">
@@ -115,6 +118,7 @@ import { TagColorModal } from '../ui/modals.js';
 
 import ChecklistView from '../components/tasks/ChecklistView.vue';
 import TaskMonthView from '../components/tasks/TaskMonthView.vue';
+import TaskYearView from '../components/tasks/TaskYearView.vue';
 import TaskAgendaView from '../components/tasks/TaskAgendaView.vue';
 import AgendaMiniCalendar from '../components/tasks/AgendaMiniCalendar.vue';
 import TaskListView from '../components/tasks/TaskListView.vue';
@@ -134,7 +138,7 @@ export default {
   name: 'TasksApp',
   components: {
     TaskRow, ChecklistView, FourQuadrantView,
-    TaskMonthView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, TodoSidePanel, WeekDayView, TaskSearchOverlay, ViewPill
+    TaskMonthView, TaskYearView, TaskAgendaView, AgendaMiniCalendar, TaskListView, TaskTopBar, TodoSidePanel, WeekDayView, TaskSearchOverlay, ViewPill
   },
   setup() {
     // 列表视图状态域（筛选 / 清单 / 分桶 / 顺延）抽离至 useListState；
@@ -169,6 +173,8 @@ export default {
       tlDayOffset: 0,
       todayKey: ymd(new Date()),
       currentMonth: new Date(),
+      // 年视图当前显示的年份
+      year: new Date().getFullYear(),
       // 拖拽改期（周/月视图，跨视图共享）
       dragGuid: '',
       dragOverKey: '',
@@ -238,6 +244,7 @@ export default {
       if (this.view === 'four') return this.tlRange;
       if (this.view === 'day') return this.dayLabel;
       if (this.view === 'month') return this.monthLabel;
+      if (this.view === 'year') return this.$t('app.navYear', { y: this.year });
       if (this.view === 'agenda') return this.agendaRange;
       return '';
     },
@@ -503,10 +510,14 @@ export default {
       if (this.view === 'four') { if (dir === 'prev') this.prevWeek(); else if (dir === 'next') this.nextWeek(); else this.thisWeek(); }
       else if (this.view === 'day') { if (dir === 'prev') this.prevDay(); else if (dir === 'next') this.nextDay(); else this.thisDay(); }
       else if (this.view === 'month') { if (dir === 'prev') this.prevMonth(); else if (dir === 'next') this.nextMonth(); else this.thisMonth(); }
+      else if (this.view === 'year') { if (dir === 'prev') this.prevYear(); else if (dir === 'next') this.nextYear(); else this.thisYear(); }
     },
     prevMonth() { const d = this.currentMonth; this.currentMonth = new Date(d.getFullYear(), d.getMonth() - 1, 1); },
     nextMonth() { const d = this.currentMonth; this.currentMonth = new Date(d.getFullYear(), d.getMonth() + 1, 1); },
     thisMonth() { this.currentMonth = new Date(); },
+    prevYear() { this.year -= 1; },
+    nextYear() { this.year += 1; },
+    thisYear() { this.refreshTodayAnchor(); this.year = new Date().getFullYear(); },
     prevWeek() { this.tlWeekOffset -= 1; },
     nextWeek() { this.tlWeekOffset += 1; },
     thisWeek() { this.refreshTodayAnchor(); this.tlWeekOffset = 0; },

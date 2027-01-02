@@ -3,15 +3,16 @@
 // 保证三处（横向胶囊 / 竖向折叠列表 / 左侧竖栏 / 设置页）看到的视图集合与顺序口径一致。
 // ============================================================================
 
-// 全部视图定义（labelKey / icon 与原 ViewPill 内置表一致，key 即 TasksApp 的 view 状态值）
+// 全部视图定义（icon 为 Obsidian 内置 lucide 图标名，由 ViewPill 用 setIcon 渲染；key 即 TasksApp 的 view 状态值）
 export const VIEW_MENU_ITEMS = [
-  { key: 'day', labelKey: 'app.viewDay', icon: 'la la-sun-o' },
-  { key: 'four', labelKey: 'app.viewWeek', icon: 'la la-stream' },
-  { key: 'month', labelKey: 'app.viewMonth', icon: 'la la-calendar-alt' },
-  { key: 'agenda', labelKey: 'app.viewAgenda', icon: 'la la-list-alt' },
-  { key: 'matrix', labelKey: 'app.viewMatrix', icon: 'la la-th-large' },
-  { key: 'cl', labelKey: 'app.viewCl', icon: 'la la-tasks' },
-  { key: 'all', labelKey: 'app.viewAll', icon: 'la la-list' }
+  { key: 'day', labelKey: 'app.viewDay', icon: 'sun' },
+  { key: 'four', labelKey: 'app.viewWeek', icon: 'calendar-range' },
+  { key: 'month', labelKey: 'app.viewMonth', icon: 'calendar-days' },
+  { key: 'year', labelKey: 'app.viewYear', icon: 'table' },
+  { key: 'agenda', labelKey: 'app.viewAgenda', icon: 'calendar-clock' },
+  { key: 'matrix', labelKey: 'app.viewMatrix', icon: 'layout-grid' },
+  { key: 'cl', labelKey: 'app.viewCl', icon: 'list-checks' },
+  { key: 'all', labelKey: 'app.viewAll', icon: 'list' }
 ];
 
 // 默认：全部显示，按当前顺序
